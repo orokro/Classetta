@@ -1,4 +1,9 @@
-class JSCodeGenerator extends CodeGenerator {
+import { CodeGenerator } from '../CodeGenerator.js';
+import { ES6CodeGenerator } from './ES6CodeGenerator.js';
+import { TypeScriptCodeGenerator } from './TypeScriptCodeGenerator.js';
+import { VanillaJSCodeGenerator } from './VanillaJSCodeGenerator.js';
+
+export class JSCodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

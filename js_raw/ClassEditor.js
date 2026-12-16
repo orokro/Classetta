@@ -12,7 +12,7 @@
 	it will just start empty.
 
 */
-class ClassEditor{
+export class ClassEditor{
 
 	constructor(clsItem, EditorDOM){
 

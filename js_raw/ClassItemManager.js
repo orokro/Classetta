@@ -1,3 +1,6 @@
+import { CallbackHelperObj } from './CallbackHelperObj.js';
+import { ClassItem } from './ClassItem.js';
+
 /*
 	This is the main class file for our ClassItemManager.
 
@@ -13,7 +16,7 @@
 
 	This is responsible for updating the list of ClassItems in the DOM (The in the side bar area)
 */
-class ClassItemManager {
+export class ClassItemManager {
 
 	constructor(ListAreaDOM){
 

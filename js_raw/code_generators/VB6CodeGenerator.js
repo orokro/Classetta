@@ -1,4 +1,7 @@
-class VB6CodeGenerator extends CodeGenerator {
+import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { CodeGenerator } from '../CodeGenerator.js';
+
+export class VB6CodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

@@ -1,4 +1,7 @@
-class RubyCodeGenerator extends CodeGenerator {
+import { PRIVATE, PUBLIC, PROTECTED, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { CodeGenerator } from '../CodeGenerator.js';
+
+export class RubyCodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

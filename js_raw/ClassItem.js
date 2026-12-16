@@ -1,3 +1,5 @@
+import { CallbackHelperObj } from './CallbackHelperObj.js';
+
 /*
 	This is the main class file for the ClassItem class
 
@@ -7,22 +9,22 @@
 */
 
 //making these constants global because apparently ES6 constants are next-to-useless unless global
-const PRIVATE = 0;
-const PUBLIC = 1;
-const PROTECTED = 2;
+export const PRIVATE = 0;
+export const PUBLIC = 1;
+export const PROTECTED = 2;
 
-const VOID = 0;
-const INT = 1;
-const SHORT = 2;
-const LONG = 3;
-const BYTE = 4;
-const FLOAT = 5;
-const DOUBLE = 6;
-const CHAR = 7;
-const STRING = 8;
-const BOOLEAN = 9;
+export const VOID = 0;
+export const INT = 1;
+export const SHORT = 2;
+export const LONG = 3;
+export const BYTE = 4;
+export const FLOAT = 5;
+export const DOUBLE = 6;
+export const CHAR = 7;
+export const STRING = 8;
+export const BOOLEAN = 9;
 
-class ClassItem {
+export class ClassItem {
 
 	constructor(ID, initialClassName="Untitled"){
 

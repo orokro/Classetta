@@ -1,4 +1,7 @@
-class JavaCodeGenerator extends CodeGenerator {
+import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { CodeGenerator } from '../CodeGenerator.js';
+
+export class JavaCodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

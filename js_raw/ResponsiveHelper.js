@@ -1,4 +1,4 @@
-class ResponsiveHelper{
+export class ResponsiveHelper{
 
 	constructor(){
 

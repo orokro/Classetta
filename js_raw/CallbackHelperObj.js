@@ -5,7 +5,7 @@
 	This CallbackHelperObj just providers a little bit of ulitity to make registering, unregistering, and calling callbacks a bit handier
 
 */
-class CallbackHelperObj {
+export class CallbackHelperObj {
 
 	constructor(){
 

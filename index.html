@@ -7,33 +7,24 @@
 	<title>Classetta - One Model, Many Languages</title>
 
 	<!-- favicon -->
-	<link rel="shortcut icon" href="http://classetta.com/favicon.png" type="image/x-icon" />
+	<link rel="shortcut icon" href="favicon.png" type="image/x-icon" />
 
 	<!-- fonts -->
-	<link href='http://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css'>
-
-	<!-- delicious CSS -->
-	<link rel="stylesheet" type="text/css" href="css/style.css"/>
-	<!--link rel="stylesheet" type="text/css" href="css/hljs/googlecode.css"/-->
+	<link href='https://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css'>
 
 	<!-- required scripts -->
-	<script type="text/javascript" src="js/extern/jquery.js"></script>
-	<script type="text/javascript" src="js/extern/highlight.pack.js"></script>
-	<script type="text/javascript" src="js/script.js"></script>
+	<script vite-ignore type="text/javascript" src="js/extern/jquery.js"></script>
+	<script vite-ignore type="text/javascript" src="js/extern/highlight.pack.js"></script>
 
-	<!-- app init script -->
-	<script type="text/javascript">
-		$(document).ready(function(){
-			window.app = new ClassDesignApp();
-		});
-	</script>
+	<!-- the app itself (js_raw/main.js), along with the SASS, gets built by Vite -->
+	<script type="module" src="/js_raw/main.js"></script>
 </head>
 <body>
 
 	<!-- HEADER AREA -->
 	<div id="divHeader">
 		<!-- main logo -->
-		<a href="http://classetta.com/"><div id="divLogo"></div></a>
+		<a href="./"><div id="divLogo"></div></a>
 	</div>
 
 	<!-- MAIN CONTENT AREA -->

@@ -1,4 +1,7 @@
-class PythonCodeGenerator extends CodeGenerator {
+import { PUBLIC, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { CodeGenerator } from '../CodeGenerator.js';
+
+export class PythonCodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

@@ -1,9 +1,11 @@
+import { CallbackHelperObj } from './CallbackHelperObj.js';
+
 /*
 	This is the main class file for our StyleManager.
 
 	Basically this adds, appends, and manages stylesheets so the HighlightJS (HLJS) Code samples can be re-styled by the user.
 */
-class CodeStyleManager {
+export class CodeStyleManager {
 
 	constructor(baseCSSPath, ListAreaDOM){
 

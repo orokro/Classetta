@@ -1,3 +1,5 @@
+import { PRIVATE, PUBLIC, PROTECTED } from './ClassItem.js';
+
 /*
 	This the parent class for all the language code generators.
 
@@ -11,7 +13,7 @@
 
 */
 //Abstract!
-class CodeGenerator{
+export class CodeGenerator{
 
 	constructor(DOM){
 

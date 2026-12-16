@@ -1,8 +1,25 @@
+import { ClassEditor } from './ClassEditor.js';
+import { ClassItemManager } from './ClassItemManager.js';
+import { CodeStyleManager } from './CodeStyleManager.js';
+import { demoClasses } from './demoClasses.js';
+import { ResponsiveHelper } from './ResponsiveHelper.js';
+import { TabManager } from './TabManager.js';
+import { CppCodeGenerator } from './code_generators/CppCodeGenerator.js';
+import { CSharpCodeGenerator } from './code_generators/CSharpCodeGenerator.js';
+import { JavaCodeGenerator } from './code_generators/JavaCodeGenerator.js';
+import { JSCodeGenerator } from './code_generators/JSCodeGenerator.js';
+import { PerlCodeGenerator } from './code_generators/PerlCodeGenerator.js';
+import { PHPCodeGenerator } from './code_generators/PHPCodeGenerator.js';
+import { PythonCodeGenerator } from './code_generators/PythonCodeGenerator.js';
+import { RubyCodeGenerator } from './code_generators/RubyCodeGenerator.js';
+import { SwiftCodeGenerator } from './code_generators/SwiftCodeGenerator.js';
+import { VBCodeGenerator } from './code_generators/VBCodeGenerator.js';
+
 /* 
     This is the main application class for our Class.Design web app.
 
 */
-class ClassDesignApp {
+export class ClassDesignApp {
 
     constructor(){
 

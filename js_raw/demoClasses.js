@@ -1,4 +1,6 @@
-var demoClasses = {
+import { PRIVATE, PUBLIC, VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN, ClassItem } from './ClassItem.js';
+
+export const demoClasses = {
 
 	Blank: function(){
 		return new ClassItem(100);

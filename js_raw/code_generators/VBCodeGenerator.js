@@ -1,4 +1,8 @@
-class VBCodeGenerator extends CodeGenerator {
+import { CodeGenerator } from '../CodeGenerator.js';
+import { VB6CodeGenerator } from './VB6CodeGenerator.js';
+import { VBNetCodeGenerator } from './VBNetCodeGenerator.js';
+
+export class VBCodeGenerator extends CodeGenerator {
 
 	constructor(DOM){
 		super(DOM);	

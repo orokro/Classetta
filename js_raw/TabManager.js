@@ -4,7 +4,7 @@
 	The Tab Manager will be responsible for monitoring the events of the tabs,
 	and updating the DOM / CSS as appropriate.
 */
-class TabManager{
+export class TabManager{
 
 	constructor(TabDom){
 
