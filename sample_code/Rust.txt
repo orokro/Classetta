@@ -1,0 +1,65 @@
+// Conditionals (no parentheses, but the braces are required)
+if some_var == true {
+	// ...
+} else if other_var > 10 {
+	// ...
+} else {
+	// ...
+}
+
+// "if" is an expression, so it can give back a value
+let bigger = if other_var > 10 { "big" } else { "small" };
+println!("{}", bigger);
+
+// "match" replaces switch. It has to cover every possible value
+match other_var {
+	0 => println!("none"),
+	1 | 2 => println!("one or two"),
+	3..=9 => println!("a few"),
+	_ => println!("lots"),
+}
+
+// For loop (i goes from 0 to 9)
+for i in 0..10 {
+	println!("{}", i);
+}
+
+// Counting in steps, and backwards
+for i in (0..10).step_by(2).rev() {
+	println!("{}", i);
+}
+
+// For In loop, over a vector
+let names = vec!["Anna", "Alex", "Brian", "Jack"];
+for name in &names {
+	println!("Hello, {}!", name);
+}
+
+// With the index too
+for (index, name) in names.iter().enumerate() {
+	println!("{}: {}", index, name);
+}
+
+// Variables can't change unless they're declared "mut"
+let mut count = 0;
+
+// While loops
+while count < 10 {
+	count += 1;
+}
+
+// "loop" runs forever, until a break (which can hand back a value)
+let found = loop {
+	count += 1;
+	if count > 20 {
+		break count;
+	}
+};
+println!("{}", found);
+
+// There's no null: a value that might be missing is an Option
+let nickname: Option<&str> = None;
+match nickname {
+	Some(name) => println!("{}", name),
+	None => println!("no nickname"),
+}

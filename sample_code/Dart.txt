@@ -1,0 +1,51 @@
+// Conditionals
+if (someVar == true) {
+	// ...
+} else if (otherVar > 10) {
+	// ...
+} else {
+	// ...
+}
+
+// Ternary
+var bigger = (otherVar > 10) ? 'big' : 'small';
+
+// Switches don't fall through, so no "break" is needed
+switch (otherVar) {
+	case 0:
+		print('none');
+	case 1 || 2:
+		print('one or two');
+	case >= 3 && <= 9:
+		print('a few');
+	default:
+		print('lots');
+}
+
+// For loop (i goes from 0 to 9)
+for (var i = 0; i < 10; i++) {
+	// ...
+}
+
+// For In loop
+var names = ['Anna', 'Alex', 'Brian', 'Jack'];
+for (var name in names) {
+	print('Hello, $name!');
+}
+
+// forEach with an arrow function
+names.forEach((name) => print(name));
+
+// While loops
+while (otherVar < 100) {
+	otherVar++;
+}
+
+// Do-while loops
+do {
+	otherVar--;
+} while (otherVar > 0);
+
+// Null safety: "?." skips the call if it's null, "??" gives a fallback
+String? nickname;
+var length = nickname?.length ?? 0;

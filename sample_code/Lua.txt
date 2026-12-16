@@ -1,0 +1,50 @@
+-- Conditionals (note: "elseif" is one word, and ~= means "not equal")
+if someVar == true then
+	-- ...
+elseif otherVar > 10 then
+	-- ...
+elseif otherVar ~= 5 then
+	-- ...
+else
+	-- ...
+end
+
+-- Lua has no ternary, but "and"/"or" usually do the job
+local bigger = (otherVar > 10) and "big" or "small"
+
+-- There's no switch either; a chain of if/elseif is the usual way
+
+-- For loop (i goes from 1 to 10, inclusive)
+for i = 1, 10 do
+	-- ...
+end
+
+-- Counting in steps, and backwards
+for i = 10, 1, -2 do
+	-- ...
+end
+
+-- Tables are Lua's only data structure: arrays start at index 1!
+local names = { "Anna", "Alex", "Brian", "Jack" }
+for index, name in ipairs(names) do
+	print(index, "Hello, " .. name .. "!")
+end
+
+-- Tables are dictionaries too
+local ages = { anna = 31, alex = 25 }
+for key, value in pairs(ages) do
+	print(key, value)
+end
+
+-- While loops
+while otherVar < 100 do
+	otherVar = otherVar + 1
+end
+
+-- Repeat-until loops, like Do-while loops
+repeat
+	otherVar = otherVar - 1
+until otherVar <= 0
+
+-- # gives the length of a string or an array
+print(#names, #bigger)

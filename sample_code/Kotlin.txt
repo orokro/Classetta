@@ -1,0 +1,54 @@
+// Conditionals
+if (someVar == true) {
+	// ...
+} else if (otherVar > 10) {
+	// ...
+} else {
+	// ...
+}
+
+// "if" is an expression, so it can give back a value (Kotlin has no ?: ternary)
+val bigger = if (otherVar > 10) "big" else "small"
+
+// "when" replaces switch. It can match values, ranges, types and more
+when (otherVar) {
+	0 -> println("none")
+	1, 2 -> println("one or two")
+	in 3..9 -> println("a few")
+	else -> println("lots")
+}
+
+// For loop (i goes from 0 to 9)
+for (i in 0 until 10) {
+	// ...
+}
+
+// Counting down, in steps
+for (i in 10 downTo 0 step 2) {
+	// ...
+}
+
+// For In loop
+val names = listOf("Anna", "Alex", "Brian", "Jack")
+for (name in names) {
+	println("Hello, $name!")
+}
+
+// With the index too
+for ((index, name) in names.withIndex()) {
+	println("$index: $name")
+}
+
+// While loops
+while (otherVar < 100) {
+	// ...
+}
+
+// Do-while loops
+do {
+	// ...
+} while (otherVar < 100)
+
+// Null safety: "?." skips the call if it's null, "?:" gives a fallback
+val nickname: String? = null
+val length = nickname?.length ?: 0

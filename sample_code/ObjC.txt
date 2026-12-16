@@ -1,0 +1,51 @@
+// Conditionals
+if (someVar == YES) {
+	// ...
+} else if (otherVar > 10) {
+	// ...
+} else {
+	// ...
+}
+
+// Ternary
+NSString *bigger = (otherVar > 10) ? @"big" : @"small";
+
+// Switches (the same as in C, so don't forget the breaks)
+switch (otherVar) {
+	case 0:
+		NSLog(@"none");
+		break;
+	case 1:
+	case 2:
+		NSLog(@"one or two");
+		break;
+	default:
+		NSLog(@"lots");
+		break;
+}
+
+// For loop (i goes from 0 to 9)
+for (int i = 0; i < 10; i++) {
+	// ...
+}
+
+// Fast enumeration, over an array
+NSArray *names = @[@"Anna", @"Alex", @"Brian", @"Jack"];
+for (NSString *name in names) {
+	NSLog(@"Hello, %@! %@", name, bigger);
+}
+
+// While loops
+while (otherVar < 100) {
+	otherVar++;
+}
+
+// Do-while loops
+do {
+	otherVar--;
+} while (otherVar > 0);
+
+// Calling methods is called "sending messages", in square brackets
+NSString *shout = [@"hello" uppercaseString];
+NSString *joined = [names componentsJoinedByString:@", "];
+NSLog(@"%@ %@", shout, joined);

@@ -1,0 +1,53 @@
+// Conditionals
+if (someVar == true) {
+	// ...
+} else if (otherVar > 10) {
+	// ...
+} else {
+	// ...
+}
+
+// "if" is an expression, so it can give back a value (Scala has no ?: ternary)
+val bigger = if (otherVar > 10) "big" else "small"
+
+// "match" replaces switch. It can match values, types, and take things apart
+otherVar match {
+	case 0 => println("none")
+	case 1 | 2 => println("one or two")
+	case n if n < 10 => println("a few")
+	case _ => println("lots")
+}
+
+// For loop (i goes from 0 to 9)
+for (i <- 0 until 10) {
+	// ...
+}
+
+// Counting down, in steps
+for (i <- 10 to 0 by -2) {
+	// ...
+}
+
+// For In loop
+val names = List("Anna", "Alex", "Brian", "Jack")
+for (name <- names) {
+	println(s"Hello, $name!")
+}
+
+// "for" with "yield" builds a new collection
+val shouts = for (name <- names) yield name.toUpperCase
+
+// ...though calling map is more common
+val lengths = names.map(name => name.length)
+
+// "var" can change, "val" can't
+var count = 0
+
+// While loops
+while (count < 100) {
+	count += 1
+}
+
+// There's no null: a value that might be missing is an Option
+val nickname: Option[String] = None
+println(nickname.getOrElse("no nickname"))

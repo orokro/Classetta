@@ -1,0 +1,59 @@
+// Conditionals (no parentheses, but the braces are required)
+if someVar == true {
+	// ...
+} else if otherVar > 10 {
+	// ...
+} else {
+	// ...
+}
+
+// An "if" can start with a short statement, scoped to the if/else
+if n := otherVar * 2; n > 10 {
+	fmt.Println(n)
+}
+
+// Switches don't fall through, and cases can list several values
+switch otherVar {
+case 0:
+	fmt.Println("none")
+case 1, 2:
+	fmt.Println("one or two")
+default:
+	fmt.Println("lots")
+}
+
+// A switch with no value works like a chain of if/else
+switch {
+case otherVar < 0:
+	fmt.Println("negative")
+case otherVar < 10:
+	fmt.Println("small")
+}
+
+// For loop (i goes from 0 to 9). "for" is Go's only loop keyword
+for i := 0; i < 10; i++ {
+	// ...
+}
+
+// For Range loop, over a slice
+names := []string{"Anna", "Alex", "Brian", "Jack"}
+for index, name := range names {
+	fmt.Println(index, name)
+}
+
+// "While" loop: a for with just a condition
+for otherVar < 100 {
+	otherVar++
+}
+
+// Infinite loop
+for {
+	break
+}
+
+// Errors are plain return values, checked right away
+value, err := strconv.Atoi("42")
+if err != nil {
+	fmt.Println("not a number:", err)
+}
+fmt.Println(value)

@@ -1,0 +1,49 @@
+// Conditionals ("if" is an expression, and indentation marks the blocks)
+if someVar = true then
+    printfn "yes"
+elif otherVar > 10 then
+    printfn "big"
+else
+    printfn "neither"
+
+// Since it's an expression, it can give back a value (and = is how you compare)
+let bigger = if otherVar > 10 then "big" else "small"
+
+// "match" replaces switch. It can match values, ranges, types, lists and more
+match otherVar with
+| 0 -> printfn "none"
+| 1 | 2 -> printfn "one or two"
+| n when n < 10 -> printfn "a few"
+| _ -> printfn "lots"
+
+// For loop (i goes from 0 to 9)
+for i in 0 .. 9 do
+    printfn "%d" i
+
+// Counting down, in steps
+for i in 10 .. -2 .. 0 do
+    printfn "%d" i
+
+// For In loop, over a list
+let names = [ "Anna"; "Alex"; "Brian"; "Jack" ]
+for name in names do
+    printfn "Hello, %s!" name
+
+// Values can't change unless they're declared mutable (and <- changes them)
+let mutable count = 0
+
+// While loops
+while count < 10 do
+    count <- count + 1
+
+// Pipelines: pass a value through a chain of functions
+let shouts =
+    names
+    |> List.filter (fun name -> name.Length > 4)
+    |> List.map (fun name -> name.ToUpper())
+
+// There's no null: a value that might be missing is an Option
+let nickname : string option = None
+match nickname with
+| Some name -> printfn "%s %s" name bigger
+| None -> printfn "no nickname %A" shouts

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Feeds what the generators produce (tools/out, from `node tools/dump-generated.mjs`) to the real
 # compilers / interpreters. Runs on Linux (WSL is fine) with whichever of these are installed:
-#   javac, dotnet (csc/vbc), python3, ruby, php, node, tsc, perl, g++, swiftc
+#   javac, dotnet (csc/vbc/fsc), python3, ruby, php, node, tsc, perl, g++, swiftc,
+#   kotlinc, go, rustc, dart, clang (Objective-C), lua5.4, scalac
 # Usage: tools/check-generated.sh [Language ...]     e.g. tools/check-generated.sh Java Python
 # Ancestors and interfaces used by the test and demo classes are stubbed in as empty types.
 
@@ -13,7 +14,7 @@ trap 'rm -rf "$TMP"' EXIT
 BASES="Animal SomeClass Cat"
 IFACES="Pet Named Demoable Listable Comparable Petable Chargeable"
 pass=0; fail=0
-LANGS=${*:-"Java CSharp VBNet Python Ruby PHP VanillaJS ES6 TypeScript Perl Cpp Swift"}
+LANGS=${*:-"Java CSharp VBNet Python Ruby PHP VanillaJS ES6 TypeScript Perl Cpp Swift Kotlin Go Rust Dart ObjC Lua Scala FSharp"}
 
 ok()   { pass=$((pass+1)); echo "  ok    $1"; }
 bad()  { fail=$((fail+1)); echo "  FAIL  $1"; sed 's/^/        /' "$TMP/log" | head -15; }
@@ -25,6 +26,41 @@ classes() { ls "$OUT/$1" | grep -v '^_' ; }
 
 DOTNET_SDK=$(ls -d /usr/lib/dotnet/sdk/*/ 2>/dev/null | tail -1)
 DOTNET_REF=$(ls -d /usr/lib/dotnet/packs/Microsoft.NETCore.App.Ref/*/ref/net*/ 2>/dev/null | tail -1)
+# F#'s compiler ships inside the .NET SDK
+fsc() { dotnet "$DOTNET_SDK/FSharp/fsc.dll" -r:"$DOTNET_SDK/FSharp/FSharp.Core.dll" $(dotnet_refs) "$@"; }
+# Objective-C is checked with clang (modern syntax, ARC) against a small stand-in for the parts of
+# Apple's Foundation it uses, since Linux's GNUstep is built for gcc, which doesn't know modern Objective-C
+objc_foundation() {
+	mkdir -p "$TMP/objc/Foundation"
+	cat > "$TMP/objc/Foundation/Foundation.h" <<'OBJC'
+#include <stdint.h>
+typedef signed char BOOL;
+#define YES ((BOOL)1)
+#define NO ((BOOL)0)
+typedef unsigned long NSUInteger;
+typedef struct { unsigned long state; id __unsafe_unretained *itemsPtr; unsigned long *mutationsPtr; unsigned long extra[5]; } NSFastEnumerationState;
+@protocol NSObject @end
+@protocol NSFastEnumeration
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len;
+@end
+__attribute__((objc_root_class)) @interface NSObject <NSObject> { Class isa; }
++ (instancetype)alloc;
+- (instancetype)init;
+- (void)doesNotRecognizeSelector:(SEL)aSelector;
+@end
+@interface NSString : NSObject
+- (NSString *)uppercaseString;
+@end
+@interface NSArray : NSObject <NSFastEnumeration>
++ (instancetype)arrayWithObjects:(const id [])objects count:(NSUInteger)cnt;
+- (NSString *)componentsJoinedByString:(NSString *)separator;
+@end
+void NSLog(NSString *format, ...);
+OBJC
+}
+objc_check() { clang -fsyntax-only -fobjc-arc -fobjc-runtime=macosx-10.15 -Werror=objc-root-class -I"$TMP/objc" "$1"; }
+# Scala 3's compiler if it's there, otherwise Scala 2's (the generated code is valid in both)
+SCALAC=$(command -v scalac3 || command -v scalac)
 dotnet_refs() { for d in "$DOTNET_REF"*.dll; do echo "-r:$d"; done; }
 
 for L in $LANGS; do
@@ -91,6 +127,50 @@ for L in $LANGS; do
 			{ for b in $BASES; do echo "open class $b { public init() {} }"; done; for i in $IFACES; do echo "public protocol $i {}"; done; cat "$OUT/Swift/$f"; } > "$TMP/t.swift"
 			run "$f" swift_check "$TMP/t.swift"
 		done ;;
+	Kotlin) have kotlinc || { echo "  (kotlinc not installed)"; continue; }
+		{ for b in $BASES; do echo "open class $b"; done; for i in $IFACES; do echo "interface $i"; done; } > "$TMP/Stubs.kt"
+		for f in $(classes Kotlin); do
+			run "$f" kotlinc -nowarn "$TMP/Stubs.kt" "$OUT/Kotlin/$f" -d "$TMP/kt"
+		done ;;
+	Go) have go || { echo "  (go not installed)"; continue; }
+		for f in $(classes Go); do
+			d="$TMP/go_$f"; mkdir -p "$d"; cp "$OUT/Go/$f" "$d/"; echo "module models" > "$d/go.mod"
+			{ echo "package models"; for b in $BASES; do echo "type $b struct{}"; done; for i in $IFACES; do echo "type $i interface{}"; done; } > "$d/stubs.go"
+			run "$f" sh -c "cd '$d' && GOCACHE='$TMP/gocache' GOFLAGS=-mod=mod go vet ."
+		done ;;
+	Rust) have rustc || { echo "  (rustc not installed)"; continue; }
+		for f in $(classes Rust); do
+			{ for b in $BASES; do echo "pub struct $b;"; done; for i in $IFACES; do echo "pub trait $i {}"; done; cat "$OUT/Rust/$f"; } > "$TMP/t.rs"
+			run "$f" rustc --edition 2021 --crate-type lib -A warnings --emit=metadata -o "$TMP/t.rmeta" "$TMP/t.rs"
+		done ;;
+	Dart) have dart || { echo "  (dart not installed)"; continue; }
+		for f in $(classes Dart); do
+			d="$TMP/dart_$f"; mkdir -p "$d"
+			{ for b in $BASES; do echo "class $b {}"; done; for i in $IFACES; do echo "abstract interface class $i {}"; done; cat "$OUT/Dart/$f"; } > "$d/t.dart"
+			run "$f" dart analyze --no-fatal-warnings "$d"
+		done ;;
+	ObjC) have clang || { echo "  (clang not installed)"; continue; }
+		objc_foundation
+		for f in $(classes ObjC); do
+			{ echo "#import <Foundation/Foundation.h>"; for b in $BASES; do echo "@interface $b : NSObject"; echo "@end"; echo "@implementation $b"; echo "@end"; done; for i in $IFACES; do echo "@protocol $i <NSObject>"; echo "@end"; done; cat "$OUT/ObjC/$f"; } > "$TMP/t.m"
+			run "$f" objc_check "$TMP/t.m"
+		done ;;
+	Lua) have lua5.4 || { echo "  (lua5.4 not installed)"; continue; }
+		for f in $(classes Lua); do
+			cp "$OUT/Lua/$f" "$TMP/class.lua"
+			{ for b in $BASES; do echo "$b = { new = function() return {} end }"; done; echo "local C = dofile('$TMP/class.lua')"; echo "local o = C.new()"; } > "$TMP/t.lua"
+			run "$f" lua5.4 -W "$TMP/t.lua"
+		done ;;
+	Scala) have $SCALAC || { echo "  (scalac not installed)"; continue; }
+		{ for b in $BASES; do echo "class $b"; done; for i in $IFACES; do echo "trait $i"; done; } > "$TMP/Stubs.scala"
+		for f in $(classes Scala); do
+			mkdir -p "$TMP/sc"; run "$f" $SCALAC -d "$TMP/sc" "$TMP/Stubs.scala" "$OUT/Scala/$f"
+		done ;;
+	FSharp) have dotnet || { echo "  (dotnet not installed)"; continue; }
+		{ echo "[<AutoOpen>]"; echo "module Stubs"; for b in $BASES; do echo "type $b() = class end"; done; for i in $IFACES; do echo "type $i = interface end"; done; } > "$TMP/Stubs.fs"
+		for f in $(classes FSharp); do
+			run "$f" fsc --nologo -a --noframework -o:"$TMP/x.dll" "$TMP/Stubs.fs" "$OUT/FSharp/$f"
+		done ;;
 	esac
 
 	# The "extra code samples" are snippets, not whole programs, so these only check they parse
@@ -111,6 +191,17 @@ for L in $LANGS; do
 	Java) have javac && { { echo "class Samples { void run(int someVar, int otherVar){"; sed 's/someVar==true/someVar==1/; s/while(true)/while(someVar>0)/' "$X"; echo "}}"; } > "$TMP/Samples.java"; run "_extras" javac -d "$TMP/jx" "$TMP/Samples.java"; } ;;
 	CSharp) have dotnet && { { echo "class Samples { void Run(int someVar, int otherVar){"; sed 's/someVar==true/someVar==1/' "$X"; echo "}}"; } > "$TMP/x.cs"
 		run "_extras" dotnet "$DOTNET_SDK/Roslyn/bincore/csc.dll" -nologo -t:library -nostdlib -out:"$TMP/x.dll" $(dotnet_refs) "$TMP/x.cs"; } ;;
+	Kotlin) have kotlinc && { { echo "fun samples(someVar: Boolean, otherVar: Int) {"; cat "$X"; echo "}"; } > "$TMP/X.kt"; run "_extras" kotlinc -nowarn "$TMP/X.kt" -d "$TMP/ktx"; } ;;
+	Go) have go && { d="$TMP/gox"; mkdir -p "$d"; echo "module samples" > "$d/go.mod"
+		{ echo "package samples"; echo 'import ("fmt"; "strconv")'; echo "func samples(someVar bool, otherVar int) {"; cat "$X"; echo "}"; } > "$d/x.go"
+		run "_extras" sh -c "cd '$d' && GOCACHE='$TMP/gocache' go vet ."; } ;;
+	Rust) have rustc && { { echo "fn samples(some_var: bool, mut other_var: i32) {"; cat "$X"; echo "}"; } > "$TMP/x.rs"
+		run "_extras" rustc --edition 2021 --crate-type lib -A warnings --emit=metadata -o "$TMP/x.rmeta" "$TMP/x.rs"; } ;;
+	Dart) have dart && { mkdir -p "$TMP/dartx"; { echo "void samples(bool someVar, int otherVar) {"; cat "$X"; echo "}"; } > "$TMP/dartx/x.dart"; run "_extras" dart analyze --no-fatal-warnings "$TMP/dartx"; } ;;
+	ObjC) have clang && { objc_foundation; { echo "#import <Foundation/Foundation.h>"; echo "void samples(BOOL someVar, int otherVar) {"; cat "$X"; echo "}"; } > "$TMP/x.m"; run "_extras" objc_check "$TMP/x.m"; } ;;
+	Lua) have lua5.4 && { { echo "local someVar, otherVar = true, 5"; cat "$X"; } > "$TMP/x.lua"; run "_extras" lua5.4 "$TMP/x.lua"; } ;;
+	Scala) have $SCALAC && { { echo "object Samples { def run(someVar: Boolean, otherVar: Int): Unit = {"; cat "$X"; echo "}}"; } > "$TMP/X.scala"; mkdir -p "$TMP/scx"; run "_extras" $SCALAC -d "$TMP/scx" "$TMP/X.scala"; } ;;
+	FSharp) have dotnet && { { echo "module Samples"; echo "let samples (someVar: bool) (otherVar: int) ="; sed 's/^/    /' "$X"; } > "$TMP/x.fs"; run "_extras" fsc --nologo -a --noframework -o:"$TMP/x.dll" "$TMP/x.fs"; } ;;
 	esac
 done
 echo "passed $pass, failed $fail"

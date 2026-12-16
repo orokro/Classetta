@@ -13,6 +13,14 @@ import { PHPCodeGenerator } from './code_generators/PHPCodeGenerator.js';
 import { PythonCodeGenerator } from './code_generators/PythonCodeGenerator.js';
 import { RubyCodeGenerator } from './code_generators/RubyCodeGenerator.js';
 import { SwiftCodeGenerator } from './code_generators/SwiftCodeGenerator.js';
+import { KotlinCodeGenerator } from './code_generators/KotlinCodeGenerator.js';
+import { GoCodeGenerator } from './code_generators/GoCodeGenerator.js';
+import { RustCodeGenerator } from './code_generators/RustCodeGenerator.js';
+import { DartCodeGenerator } from './code_generators/DartCodeGenerator.js';
+import { ObjCCodeGenerator } from './code_generators/ObjCCodeGenerator.js';
+import { LuaCodeGenerator } from './code_generators/LuaCodeGenerator.js';
+import { ScalaCodeGenerator } from './code_generators/ScalaCodeGenerator.js';
+import { FSharpCodeGenerator } from './code_generators/FSharpCodeGenerator.js';
 import { VBCodeGenerator } from './code_generators/VBCodeGenerator.js';
 
 /* 
@@ -81,6 +89,14 @@ export class ClassDesignApp {
         this.codeGenerators.push( new PerlCodeGenerator(    $('#tabPage_Perl')) );
         this.codeGenerators.push( new CppCodeGenerator(    	$('#tabPage_Cpp')) );
         this.codeGenerators.push( new SwiftCodeGenerator(   $('#tabPage_Swift')) );
+        this.codeGenerators.push( new KotlinCodeGenerator($('#tabPage_Kotlin')) );
+        this.codeGenerators.push( new GoCodeGenerator($('#tabPage_Go')) );
+        this.codeGenerators.push( new RustCodeGenerator($('#tabPage_Rust')) );
+        this.codeGenerators.push( new DartCodeGenerator($('#tabPage_Dart')) );
+        this.codeGenerators.push( new ObjCCodeGenerator($('#tabPage_ObjC')) );
+        this.codeGenerators.push( new LuaCodeGenerator($('#tabPage_Lua')) );
+        this.codeGenerators.push( new ScalaCodeGenerator($('#tabPage_Scala')) );
+        this.codeGenerators.push( new FSharpCodeGenerator($('#tabPage_FSharp')) );
 
         //bind click events for load demo class links
         $('#aLoadThorough').click(function(e){ me.classItmMgr.addClassItm(demoClasses.CompleteDemo()); });

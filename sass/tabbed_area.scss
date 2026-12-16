@@ -39,6 +39,14 @@ $iconVBColor: #6eb0af;
 $iconPerlColor: #4D93B7; //#1E81B5;
 $iconCppColor: #78A8D4; //#659AC3;
 $iconSwiftColor: #EF8172; //#fc9565;
+$iconKotlinColor: #8E6CEF;
+$iconGoColor: #4CC3B5;
+$iconRustColor: #A86B4C;
+$iconDartColor: #2A7FD4;
+$iconObjCColor: #8F9BA8;
+$iconLuaColor: #4B4BC0;
+$iconScalaColor: #B33A3A;
+$iconFSharpColor: #C2569E;
 
 //TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS
 //TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS +++ TABS
@@ -107,6 +115,22 @@ $iconSwiftColor: #EF8172; //#fc9565;
 					width: 16px !important; }}
 	.iconSwift {	.tabIcon { 	background-position: -586px 0px !important;
 					width: 19px !important; }}
+	.iconKotlin {	.tabIcon { 	background-position: -660px 0px !important;
+					width: 18px !important; }}
+	.iconGo {	.tabIcon { 	background-position: -700px 0px !important;
+					width: 23px !important; }}
+	.iconRust {	.tabIcon { 	background-position: -740px 0px !important;
+					width: 20px !important; }}
+	.iconDart {	.tabIcon { 	background-position: -780px 0px !important;
+					width: 18px !important; }}
+	.iconObjC {	.tabIcon { 	background-position: -820px 0px !important;
+					width: 18px !important; }}
+	.iconLua {	.tabIcon { 	background-position: -860px 0px !important;
+					width: 20px !important; }}
+	.iconScala {	.tabIcon { 	background-position: -900px 0px !important;
+					width: 16px !important; }}
+	.iconFSharp {	.tabIcon { 	background-position: -940px 0px !important;
+					width: 22px !important; }}
 }
 
 //medium mode only
@@ -129,6 +153,14 @@ $iconSwiftColor: #EF8172; //#fc9565;
 	.tabLabel {
 		transform: translateY(-35%) !important;
 	}
+}
+
+//when the tabs don't fit on one row they wrap onto more
+//(ResponsiveHelper moves the tab page down to make room for the extra rows)
+#topTabsContainer.wrapMode #topTabs {
+	white-space: normal;
+	left: 0px;
+	right: 0px;
 }
 
 //the container for the tabs when they are in their "normal, large-size mode"
@@ -295,6 +327,54 @@ $iconSwiftColor: #EF8172; //#fc9565;
 			.tabIcon { 	background-position: -586px 0px;
 						width: 30px; }
 		}
+		.iconKotlin {
+			background: desaturate(lighten($iconKotlinColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconKotlinColor); }
+			.tabIcon { 	background-position: -660px 0px;
+						width: 30px; }
+		}
+		.iconGo {
+			background: desaturate(lighten($iconGoColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconGoColor); }
+			.tabIcon { 	background-position: -700px 0px;
+						width: 38px; }
+		}
+		.iconRust {
+			background: desaturate(lighten($iconRustColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconRustColor); }
+			.tabIcon { 	background-position: -740px 0px;
+						width: 32px; }
+		}
+		.iconDart {
+			background: desaturate(lighten($iconDartColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconDartColor); }
+			.tabIcon { 	background-position: -780px 0px;
+						width: 30px; }
+		}
+		.iconObjC {
+			background: desaturate(lighten($iconObjCColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconObjCColor); }
+			.tabIcon { 	background-position: -820px 0px;
+						width: 30px; }
+		}
+		.iconLua {
+			background: desaturate(lighten($iconLuaColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconLuaColor); }
+			.tabIcon { 	background-position: -860px 0px;
+						width: 32px; }
+		}
+		.iconScala {
+			background: desaturate(lighten($iconScalaColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconScalaColor); }
+			.tabIcon { 	background-position: -900px 0px;
+						width: 26px; }
+		}
+		.iconFSharp {
+			background: desaturate(lighten($iconFSharpColor, 5%), 10%);
+			&.activeTab, &:hover { @include tabGradient($iconFSharpColor); }
+			.tabIcon { 	background-position: -940px 0px;
+						width: 36px; }
+		}
 		
 
 	}
@@ -334,6 +414,14 @@ $iconSwiftColor: #EF8172; //#fc9565;
 .tabPagePerlBG {	@include tabPageGradient($iconPerlColor); }
 .tabPageCppBG {		@include tabPageGradient($iconCppColor); }
 .tabPageSwiftBG {	@include tabPageGradient($iconSwiftColor); }
+.tabPageKotlinBG {	@include tabPageGradient($iconKotlinColor); }
+.tabPageGoBG {	@include tabPageGradient($iconGoColor); }
+.tabPageRustBG {	@include tabPageGradient($iconRustColor); }
+.tabPageDartBG {	@include tabPageGradient($iconDartColor); }
+.tabPageObjCBG {	@include tabPageGradient($iconObjCColor); }
+.tabPageLuaBG {	@include tabPageGradient($iconLuaColor); }
+.tabPageScalaBG {	@include tabPageGradient($iconScalaColor); }
+.tabPageFSharpBG {	@include tabPageGradient($iconFSharpColor); }
 
 // Make sure the initial tab page is visible
 

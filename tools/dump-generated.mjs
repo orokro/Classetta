@@ -22,12 +22,15 @@ const gens = {
 	Java: 'JavaCodeGenerator', CSharp: 'CSharpCodeGenerator', Python: 'PythonCodeGenerator', Ruby: 'RubyCodeGenerator',
 	PHP: 'PHPCodeGenerator', VanillaJS: 'VanillaJSCodeGenerator', ES6: 'ES6CodeGenerator', TypeScript: 'TypeScriptCodeGenerator',
 	VB6: 'VB6CodeGenerator', VBNet: 'VBNetCodeGenerator', Perl: 'PerlCodeGenerator', Cpp: 'CppCodeGenerator', Swift: 'SwiftCodeGenerator',
+	Kotlin: 'KotlinCodeGenerator', Go: 'GoCodeGenerator', Rust: 'RustCodeGenerator', Dart: 'DartCodeGenerator',
+	ObjC: 'ObjCCodeGenerator', Lua: 'LuaCodeGenerator', Scala: 'ScalaCodeGenerator', FSharp: 'FSharpCodeGenerator',
 };
-const ext = { Java: 'java', CSharp: 'cs', Python: 'py', Ruby: 'rb', PHP: 'php', VanillaJS: 'js', ES6: 'js', TypeScript: 'ts', VB6: 'cls', VBNet: 'vb', Perl: 'pm', Cpp: 'cpp', Swift: 'swift' };
+const ext = { Java: 'java', CSharp: 'cs', Python: 'py', Ruby: 'rb', PHP: 'php', VanillaJS: 'js', ES6: 'js', TypeScript: 'ts', VB6: 'cls', VBNet: 'vb', Perl: 'pm', Cpp: 'cpp', Swift: 'swift',
+	Kotlin: 'kt', Go: 'go', Rust: 'rs', Dart: 'dart', ObjC: 'm', Lua: 'lua', Scala: 'scala', FSharp: 'fs' };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, 'out');
-fs.rmSync(outDir, { recursive: true, force: true });
+
 
 // the generators build HTML-ish text (entities, <hr>); turn it back into plain source
 const unhtml = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -38,9 +41,13 @@ const classes = {
 	...Object.fromEntries(Object.entries(testClasses).map(([k, f]) => [k, f()])),
 };
 
+// pick languages on the command line, or do them all
+const only = process.argv.slice(2);
 for (const [lang, file] of Object.entries(gens)) {
+	if (only.length && !only.includes(lang)) continue;
 	const mod = await import(`../js_raw/code_generators/${file}.js`);
 	const gen = new mod[file](stub);
+	fs.rmSync(path.join(outDir, lang), { recursive: true, force: true });
 	fs.mkdirSync(path.join(outDir, lang), { recursive: true });
 	for (const [name, item] of Object.entries(classes)) {
 		const code = gen.buildCode(item, gen.inspect(item));
