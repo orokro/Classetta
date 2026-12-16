@@ -73,14 +73,6 @@ $iconFSharpColor: #C2569E;
 		padding: 4px 10px 2px 4px !important;
 	}
 
-	// FUCKING MAGICAL CORNER HACK. I DON'T EVEN
-	// http://jsfiddle.net/Gdqex/
-	li:before {
-	    border-top:12px solid #DCDCDC !important;
-	}
-	li:after {
-	    border-top:13px solid #DCDCDC !important;
-	}
 
 
 	.tabIcon {
@@ -161,6 +153,15 @@ $iconFSharpColor: #C2569E;
 	white-space: normal;
 	left: 0px;
 	right: 0px;
+
+	//each row tucks up over the bottom of the row above it (later rows are drawn on top)
+	li {
+		margin-top: -12px;
+	}
+}
+#topTabsContainer.wrapMode.smallMode #topTabs li,
+#topTabsContainer.wrapMode.mediumMode #topTabs li {
+	margin-top: -6px;
 }
 
 //the container for the tabs when they are in their "normal, large-size mode"
@@ -225,17 +226,30 @@ $iconFSharpColor: #C2569E;
 				filter:alpha(opacity=80);
 			}
 		}
-		// FUCKING MAGICAL CORNER HACK. I DON'T EVEN
-		// http://jsfiddle.net/Gdqex/
-		li:before {
-		    position:absolute; right:-1px; top:-1px; content:'';
-		    border-top:12px solid #BBB;
-		    border-left:12px solid transparent;
+		// The cut corner: clip-path trims the top right corner off the tab, so whatever is behind it
+		// shows through (even another tab, when the rows overlap), and :before draws the border along the cut.
+		// The clip reaches below the tab so the active tab's :after (below) isn't trimmed off.
+		li {
+			clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% + 8px), 0 calc(100% + 8px));
 		}
-		li:after {
-		    position:absolute; right:-2px; top:-2px; content:'';
-		    border-top:13px solid #E7E7E7;
-		    border-left:13px solid transparent;
+		li:before {
+			position: absolute; right: -1px; top: -1px; content: '';
+			width: 12px; height: 12px;
+			background: linear-gradient(to top right, transparent calc(50% - 1px), #BBB calc(50% - 1px), #BBB calc(50% + 1px), transparent calc(50% + 1px));
+		}
+
+		// The active tab sticks up above the others, in front of them, and :after fills in the gap
+		// below it down to the tab page (its colour is set per language, below)
+		li.activeTab {
+			top: -6px;
+			z-index: 2;
+		}
+		li.activeTab:after {
+			position: absolute; left: -1px; right: -1px; bottom: -6px; content: '';
+			height: 6px;
+			box-sizing: border-box;
+			border: 1px solid #BBB;
+			border-width: 0px 1px;
 		}
 
 		//general styles for the tab labels
@@ -264,114 +278,133 @@ $iconFSharpColor: #C2569E;
 		.iconEditor {
 			background: desaturate(lighten($iconEditorColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconEditorColor); }
+			&.activeTab:after { background: darken($iconEditorColor, 10%); }
 			.tabIcon { 	background-position: -199px 0px;
 						width: 32px; }
 		}
 		.iconJava {
 			background: desaturate(lighten($iconJavaColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconJavaColor); }
+			&.activeTab:after { background: darken($iconJavaColor, 10%); }
 			.tabIcon { 	background-position: -236px 0px;
 						width: 32px; }
 		}
 		.iconCSharp {
 			background: desaturate(lighten($iconCSharpColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconCSharpColor); }
+			&.activeTab:after { background: darken($iconCSharpColor, 10%); }
 			.tabIcon { 	background-position: -274px 0px;
 						width: 49px; }
 		}
 		.iconPython {
 			background: desaturate(lighten($iconPythonColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconPythonColor); }
+			&.activeTab:after { background: darken($iconPythonColor, 10%); }
 			.tabIcon { 	background-position: -329px 0px;
 						width: 31px; }
 		}
 		.iconRuby {
 			background: desaturate(lighten($iconRubyColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconRubyColor); }
+			&.activeTab:after { background: darken($iconRubyColor, 10%); }
 			.tabIcon { 	background-position: -366px 0px;
 						width: 27px; }
 		}
 		.iconPHP {
 			background: desaturate(lighten($iconPHPColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconPHPColor); }
+			&.activeTab:after { background: darken($iconPHPColor, 10%); }
 			.tabIcon { 	background-position: -399px 0px;
 						width: 46px; }
 		}
 		.iconJS {
 			background: desaturate(lighten($iconJSColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconJSColor); }
+			&.activeTab:after { background: darken($iconJSColor, 10%); }
 			.tabIcon { 	background-position: -451px 0px;
 						width: 28px; }
 		}
 		.iconVB {
 			background: desaturate(lighten($iconVBColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconVBColor); }
+			&.activeTab:after { background: darken($iconVBColor, 10%); }
 			.tabIcon { 	background-position: -485px 0px;
 						width: 28px; }
 		}
 		.iconPerl {
 			background: desaturate(lighten($iconPerlColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconPerlColor); }
+			&.activeTab:after { background: darken($iconPerlColor, 10%); }
 			.tabIcon { 	background-position: -517px 0px;
 						width: 30px; }
 		}
 		.iconCpp {
 			background: desaturate(lighten($iconCppColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconCppColor); }
+			&.activeTab:after { background: darken($iconCppColor, 10%); }
 			.tabIcon { 	background-position: -553px 0px;
 						width: 27px; }
 		}
 		.iconSwift {
 			background: desaturate(lighten($iconSwiftColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconSwiftColor); }
+			&.activeTab:after { background: darken($iconSwiftColor, 10%); }
 			.tabIcon { 	background-position: -586px 0px;
 						width: 30px; }
 		}
 		.iconKotlin {
 			background: desaturate(lighten($iconKotlinColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconKotlinColor); }
+			&.activeTab:after { background: darken($iconKotlinColor, 10%); }
 			.tabIcon { 	background-position: -660px 0px;
 						width: 30px; }
 		}
 		.iconGo {
 			background: desaturate(lighten($iconGoColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconGoColor); }
+			&.activeTab:after { background: darken($iconGoColor, 10%); }
 			.tabIcon { 	background-position: -700px 0px;
 						width: 38px; }
 		}
 		.iconRust {
 			background: desaturate(lighten($iconRustColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconRustColor); }
+			&.activeTab:after { background: darken($iconRustColor, 10%); }
 			.tabIcon { 	background-position: -740px 0px;
 						width: 32px; }
 		}
 		.iconDart {
 			background: desaturate(lighten($iconDartColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconDartColor); }
+			&.activeTab:after { background: darken($iconDartColor, 10%); }
 			.tabIcon { 	background-position: -780px 0px;
 						width: 30px; }
 		}
 		.iconObjC {
 			background: desaturate(lighten($iconObjCColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconObjCColor); }
+			&.activeTab:after { background: darken($iconObjCColor, 10%); }
 			.tabIcon { 	background-position: -820px 0px;
 						width: 30px; }
 		}
 		.iconLua {
 			background: desaturate(lighten($iconLuaColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconLuaColor); }
+			&.activeTab:after { background: darken($iconLuaColor, 10%); }
 			.tabIcon { 	background-position: -860px 0px;
 						width: 32px; }
 		}
 		.iconScala {
 			background: desaturate(lighten($iconScalaColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconScalaColor); }
+			&.activeTab:after { background: darken($iconScalaColor, 10%); }
 			.tabIcon { 	background-position: -900px 0px;
 						width: 26px; }
 		}
 		.iconFSharp {
 			background: desaturate(lighten($iconFSharpColor, 5%), 10%);
 			&.activeTab, &:hover { @include tabGradient($iconFSharpColor); }
+			&.activeTab:after { background: darken($iconFSharpColor, 10%); }
 			.tabIcon { 	background-position: -940px 0px;
 						width: 36px; }
 		}
