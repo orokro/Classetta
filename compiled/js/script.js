@@ -787,7 +787,7 @@ var ClassEditor = (function () {
 				var tbl = $('<table>' + '<tr>' + '<td>Access</td>' + '<td>Static</td>' + '<td>Const/Final</td>' + '<td>Type</td>' + '<td>Name</td>' + '<td>Initial Value</td>' + '<td width="0"></td>' + '</tr>' + '</table>');
 				for (var i = 0; i < members.length; i++) {
 					var m = members[i];
-					tbl.append('<tr class="tr_' + m.mName + '">' + '<td class="access">' + this.makeSelect(m.access, { 0: "private", 1: "public" }) + '</td>' + '<td class="isStatic">' + this.makeSelect(m.isStatic, { 'false': " - ", 'true': "static" }) + '</td>' + '<td class="isConst">' + this.makeSelect(m.isConst, { 'false': " - ", 'true': "const" }) + '</td>' + '<td class="mType">' + this.makeSelect(m.mType, { 1: "int", 2: "short", 3: "long", 4: "byte", 5: "float", 6: "double", 7: "char", 8: "string", 9: "boolean" }) + '</td>' + '<td class="mName"><span class="editableTextField">' + m.mName + '</span></td>' + '<td class="val"><span class="editableTextField ' + (m.val == null ? 'unset' : '') + '">' + (m.val == null ? '&lt;unset&gt;' : m.val) + '</span></td>' + '<td class="delete"><div class="deleteRow">DEL</div></td>' + '</tr>');
+					tbl.append('<tr class="tr_' + m.mName + '">' + '<td class="access">' + this.makeSelect(m.access, { 0: "private", 1: "public", 2: "protected" }) + '</td>' + '<td class="isStatic">' + this.makeSelect(m.isStatic, { 'false': " - ", 'true': "static" }) + '</td>' + '<td class="isConst">' + this.makeSelect(m.isConst, { 'false': " - ", 'true': "const" }) + '</td>' + '<td class="mType">' + this.makeSelect(m.mType, { 1: "int", 2: "short", 3: "long", 4: "byte", 5: "float", 6: "double", 7: "char", 8: "string", 9: "boolean" }) + '</td>' + '<td class="mName"><span class="editableTextField">' + m.mName + '</span></td>' + '<td class="val"><span class="editableTextField ' + (m.val == null ? 'unset' : '') + '">' + (m.val == null ? '&lt;unset&gt;' : m.val) + '</span></td>' + '<td class="delete"><div class="deleteRow">DEL</div></td>' + '</tr>');
 				} //next i
 				this.area.members.lst.append(tbl);
 			}
@@ -795,10 +795,10 @@ var ClassEditor = (function () {
 			//get the methods of this item and build a table
 			var methods = this.currentClassItem.getMethods();
 			if (methods.length > 0) {
-				var tbl = $('<table>' + '<tr>' + '<td>Access</td>' + '<td>Static</td>' + '<td>Final</td>' + '<td>Return Type</td>' + '<td>Name</td>' + '<td>Params</td>' + '<td width="0"></td>' + '</tr>' + '</table>');
+				var tbl = $('<table>' + '<tr>' + '<td>Access</td>' + '<td>Abstract</td>' + '<td>Static</td>' + '<td>Final</td>' + '<td>Return Type</td>' + '<td>Name</td>' + '<td width="0"></td>' + '</tr>' + '</table>');
 				for (var i = 0; i < methods.length; i++) {
 					var m = methods[i];
-					tbl.append('<tr class="tr_' + m.mName + '">' + '<td class="access">' + this.makeSelect(m.access, { 0: "private", 1: "public" }) + '</td>' + '<td class="isStatic">' + this.makeSelect(m.isStatic, { 'false': " - ", 'true': "static" }) + '</td>' + '<td class="isConst">' + this.makeSelect(m.isConst, { 'false': " - ", 'true': "const" }) + '</td>' + '<td class="mType">' + this.makeSelect(m.mType, { 0: "void", 1: "int", 2: "short", 3: "long", 4: "byte", 5: "float", 6: "double", 7: "char", 8: "string", 9: "boolean" }) + '</td>' + '<td class="mName"><span class="editableTextField">' + m.mName + '</td>' + '<td class="params">' + '()' + '</td>' + '<td class="delete"><div class="deleteRow">DEL</div></td>' + '</tr>');
+					tbl.append('<tr class="tr_' + m.mName + '">' + '<td class="access">' + this.makeSelect(m.access, { 0: "private", 1: "public", 2: "protected" }) + '</td>' + '<td class="isAbstract">' + this.makeSelect(m.isAbstract, { 'false': " - ", 'true': "abstract" }) + '</td>' + '<td class="isStatic">' + this.makeSelect(m.isStatic, { 'false': " - ", 'true': "static" }) + '</td>' + '<td class="isConst">' + this.makeSelect(m.isConst, { 'false': " - ", 'true': "const" }) + '</td>' + '<td class="mType">' + this.makeSelect(m.mType, { 0: "void", 1: "int", 2: "short", 3: "long", 4: "byte", 5: "float", 6: "double", 7: "char", 8: "string", 9: "boolean" }) + '</td>' + '<td class="mName"><span class="editableTextField">' + m.mName + '</td>' + '<td class="delete"><div class="deleteRow">DEL</div></td>' + '</tr>');
 				} //next i
 				this.area.methods.lst.append(tbl);
 			}
@@ -1566,7 +1566,7 @@ var CodeGenerator = (function () {
 			}
 
 			//lets convert tabs into spaces before appending to the dom...
-			code = code.replace(/\t/g, "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;");
+			code = code.replace(/\t/g, "&nbsp;&nbsp;&nbsp;&nbsp;");
 
 			//update the code inside the code tag
 			this.codeDOM.html(code);
@@ -2204,6 +2204,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'main',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: true,
 						isConst: false,
 						mType: VOID,
@@ -2212,6 +2213,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'foo',
 						access: PRIVATE,
+						isAbstract: false,
 						isStatic: false,
 						isConst: true,
 						mType: LONG,
@@ -2220,6 +2222,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'compare',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: false,
 						mType: BOOLEAN,
@@ -2228,6 +2231,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'list',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: false,
 						mType: STRING,
@@ -2236,6 +2240,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'doDemo',
 						access: PUBLIC,
+						isAbstract: true,
 						isStatic: false,
 						isConst: false,
 						mType: VOID,
@@ -2293,6 +2298,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'getName',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: true,
 						mType: STRING,
@@ -2301,6 +2307,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'setName',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: true,
 						mType: VOID,
@@ -2309,6 +2316,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'reCharge',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: false,
 						mType: BOOLEAN,
@@ -2317,6 +2325,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'pet',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: false,
 						mType: VOID,
@@ -2325,6 +2334,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'attack',
 						access: PUBLIC,
+						isAbstract: false,
 						isStatic: false,
 						isConst: false,
 						mType: VOID,
@@ -2334,6 +2344,7 @@ var demoClasses = {
 				NewItem.addMethod({
 						mName: 'computeTrajectory',
 						access: PRIVATE,
+						isAbstract: false,
 						isStatic: true,
 						isConst: false,
 						mType: DOUBLE,
@@ -2541,54 +2552,6 @@ var TabManager = (function () {
 		}]);
 
 		return TabManager;
-})();
-"use strict";
-
-var _createClass = (function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; })();
-
-function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
-
-var Foo =
-
-//let g = 69;
-
-function Foo() {
-  _classCallCheck(this, Foo);
-
-  this.c = 69;
-  Foo.count++;
-
-  //this.g = const
-  console.log(Foo.count);
-};
-
-Foo.count = 0;
-
-var Employee = (function () {
-  function Employee() {
-    _classCallCheck(this, Employee);
-
-    this.name = "Ravi";
-  }
-
-  _createClass(Employee, [{
-    key: "setName",
-    value: function setName(name) {
-      this.name = name;
-    }
-  }], [{
-    key: "getCounter",
-    value: function getCounter() {
-      if (!this.counter && this.counter !== 0) {
-        this.counter = 0;
-      } else {
-        this.counter++;
-      }
-      return this.counter;
-    }
-  }]);
-
-  return Employee;
 })();
 "use strict";
 
@@ -3923,12 +3886,7 @@ var PerlCodeGenerator = (function (_CodeGenerator) {
 					//apply the new line
 					ret += ",\n";
 				} //next i
-				ret += "\n";
 			} //endif has constnats
-
-			//remove the last comma:
-			//ret = ret.split(',');
-			//ret = ret.splice(0, ret.length-1).join(',') + ret[ret.length-1]
 
 			return ret;
 		}

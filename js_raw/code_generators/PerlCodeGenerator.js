@@ -35,7 +35,6 @@ class PerlCodeGenerator extends CodeGenerator {
 									 }
 						};
 
-
 		//build the area for the code:
 		this.DOM.append("<pre><code class=\"perl\"></code></pre>");
 
@@ -177,7 +176,7 @@ class PerlCodeGenerator extends CodeGenerator {
 				"\tmy $class = shift;\n\n" + 
 				"\tmy $self = {\n";
 
-		ret += this.buildCode_Members(item, info);
+		ret += 	this.buildCode_Members(item, info);
 
 		ret += 	"\t};\n\n" + 
 				"\tbless($self, $class);\n";
@@ -242,12 +241,8 @@ class PerlCodeGenerator extends CodeGenerator {
 				ret += ",\n";
 
 			}//next i
-			ret += "\n";
+			
 		}//endif has constnats
-
-		//remove the last comma:
-		//ret = ret.split(',');
-		//ret = ret.splice(0, ret.length-1).join(',') + ret[ret.length-1]
 
 		return ret;
 	}

@@ -343,7 +343,6 @@ class ClassEditor{
 		me.updateDOM();
 	}
 
-
 	//handle when an editable text field is clicked on one of the tables
 	handleEditableTextClick(me, e){
 
@@ -378,7 +377,6 @@ class ClassEditor{
 			var dissolveBox = function(e){ editBox.remove(); elem.show(); }
 			editBox.blur(dissolveBox);
 			editBox.keydown(function(e){ if(e.keyCode==27) dissolveBox(); });
-
 
 		}//end if is editableTextField span
 	}
@@ -498,7 +496,7 @@ class ClassEditor{
 			for(var i=0; i<members.length; i++){
 				var m = members[i];
 				tbl.append('<tr class="tr_' + m.mName + '">'+
-								'<td class="access">' + this.makeSelect(m.access, {0:"private", 1:"public"}) + '</td>' + 
+								'<td class="access">' + this.makeSelect(m.access, {0:"private", 1:"public", 2:"protected"}) + '</td>' + 
 								'<td class="isStatic">' + this.makeSelect(m.isStatic, {false:" - ", true:"static"}) + '</td>' + 
 								'<td class="isConst">' + this.makeSelect(m.isConst, {false:" - ", true:"const"}) + '</td>' + 
 								'<td class="mType">' + this.makeSelect(m.mType, {1:"int", 2:"short", 3:"long", 4:"byte", 5:"float", 6:"double", 7:"char", 8:"string", 9:"boolean"}) + '</td>' + 
@@ -516,23 +514,23 @@ class ClassEditor{
 			var tbl = $('<table>'+
 							'<tr>'+
 								'<td>Access</td>' + 
+								'<td>Abstract</td>' + 
 								'<td>Static</td>' + 
 								'<td>Final</td>' + 
 								'<td>Return Type</td>' + 
 								'<td>Name</td>' + 
-								'<td>Params</td>' + 
 								'<td width="0"></td>' +
 							'</tr>'+
 						'</table>');
 			for(var i=0; i<methods.length; i++){
 				var m = methods[i];
 				tbl.append('<tr class="tr_' + m.mName + '">'+
-								'<td class="access">' + this.makeSelect(m.access, {0:"private", 1:"public"}) + '</td>' + 
+								'<td class="access">' + this.makeSelect(m.access, {0:"private", 1:"public", 2:"protected"}) + '</td>' + 
+								'<td class="isAbstract">' + this.makeSelect(m.isAbstract, {false:" - ", true:"abstract"}) + '</td>' + 
 								'<td class="isStatic">' + this.makeSelect(m.isStatic, {false:" - ", true:"static"}) + '</td>' + 
 								'<td class="isConst">' + this.makeSelect(m.isConst, {false:" - ", true:"const"}) + '</td>' + 
 								'<td class="mType">' + this.makeSelect(m.mType, {0: "void", 1:"int", 2:"short", 3:"long", 4:"byte", 5:"float", 6:"double", 7:"char", 8:"string", 9:"boolean"}) + '</td>' + 
 								'<td class="mName"><span class="editableTextField">' + m.mName + '</td>' + 
-								'<td class="params">' + '()' + '</td>' + 
 								'<td class="delete"><div class="deleteRow">DEL</div></td>' +
 							'</tr>');
 			}//next i

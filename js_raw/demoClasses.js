@@ -91,7 +91,8 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'main',
 								access: PUBLIC,
-								isStatic: true,
+								isAbstract: false,
+								isStatic: true,								
 								isConst: false,
 								mType: VOID,
 								params: []
@@ -99,6 +100,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'foo',
 								access: PRIVATE,
+								isAbstract: false,
 								isStatic: false,
 								isConst: true,
 								mType: LONG,
@@ -107,6 +109,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'compare',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: false,
 								mType: BOOLEAN,
@@ -115,6 +118,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'list',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: false,
 								mType: STRING,
@@ -123,6 +127,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'doDemo',
 								access: PUBLIC,
+								isAbstract: true,
 								isStatic: false,
 								isConst: false,
 								mType: VOID,
@@ -180,6 +185,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'getName',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: true,
 								mType: STRING,
@@ -188,6 +194,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'setName',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: true,
 								mType: VOID,
@@ -196,6 +203,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'reCharge',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: false,
 								mType: BOOLEAN,
@@ -204,6 +212,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'pet',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: false,
 								mType: VOID,
@@ -212,6 +221,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'attack',
 								access: PUBLIC,
+								isAbstract: false,
 								isStatic: false,
 								isConst: false,
 								mType: VOID,
@@ -221,6 +231,7 @@ var demoClasses = {
 		NewItem.addMethod(	{
 								mName: 'computeTrajectory',
 								access: PRIVATE,
+								isAbstract: false,
 								isStatic: true,
 								isConst: false,
 								mType: DOUBLE,

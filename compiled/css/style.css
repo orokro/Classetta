@@ -978,3 +978,9 @@ pre {
     margin-left: 20px; }
   #divWelcome ol {
     margin: 0px; }
+
+
+.SubTab .javascript, .SubTab .typescript, .SubTab .vbnet, .SubTab .vbscript {
+    top: 70px !important;
+}
+

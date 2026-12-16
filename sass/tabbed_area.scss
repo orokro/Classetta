@@ -417,3 +417,7 @@ $iconSwiftColor: #EF8172; //#fc9565;
 .tabsRow {
 	display: inline-block;
 }
+
+.SubTab .javascript, .SubTab .typescript, .SubTab .vbnet, .SubTab .vbscript {
+    top: 70px !important;
+}
