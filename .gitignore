@@ -33,3 +33,6 @@ _ReSharper*/
 
 #build output
 dist/
+
+#generated code dumped by tools/dump-generated.mjs
+tools/out/

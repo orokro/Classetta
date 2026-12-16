@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { PRIVATE, PUBLIC, PROTECTED, VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/Cpp.txt?raw';
 
 export class CppCodeGenerator extends CodeGenerator {
 
@@ -18,6 +19,7 @@ export class CppCodeGenerator extends CodeGenerator {
 		//set up what this class supports:
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
+							private: false,
 							methods: {
 									 },
 							members: {
@@ -37,272 +39,166 @@ export class CppCodeGenerator extends CodeGenerator {
 
 		//variable to build the code
 		var ret = 	this.buildCode_Warnings(item, info) +
-					this.buildCode_Definition(item, info) + "\n\n" +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Destructor(item, info) + "\n\n" +
-					this.buildCode_PublicItems(item, info) + 
-					this.buildCode_ProtectedItems(item, info) + 
-					this.buildCode_PrivateItems(item, info) + 
-					"}";
+					this.buildCode_Includes(item, info) +
+					this.buildCode_Definition(item, info) + "\n" +
+					this.buildCode_Section(item, info, PUBLIC) +
+					this.buildCode_Section(item, info, PROTECTED) +
+					this.buildCode_Section(item, info, PRIVATE) +
+					"};";
 
 		return ret;
 	}
-	
+
+	//C++ names for our types
+	typeName(type){
+		return ['void', 'int', 'short', 'long', 'unsigned char', 'float', 'double', 'char', 'std::string', 'bool'][parseInt(type)];
+	}
+
+	//format a value as a C++ literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case LONG:		return val + 'L';
+			case FLOAT:		return this.decimal(val) + 'f';
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return "'" + String(val).charAt(0).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
+	}
+
+	//#include lines the class needs
+	buildCode_Includes(item, info){
+		var usesStrings = info.members.concat(info.methods).some(function(m){ return parseInt(m.mType)==STRING; });
+		return (usesStrings) ? "#include <string>\n\n" : "";
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		var ret='';
+		var ret = 'class ' + info.name + ((info.isFinal)?' final':'');
 
-		//check if this code requires strings:
-		var arr1 = info.methods.filter(function(n){ return (n.mType==STRING); });
-		var arr2 = info.members.filter(function(n){ return (n.mType==STRING); });
-		if(arr1.length>0 || arr2.length>0)
-			ret += 	"#include &lt;string&gt;\n" +
-					"using std::string;\n\n";
-
-		if(!info.isPublic)
-			ret += 	this.comment("NOTE: to have a private class, it must be placed under the \"private:\" header of the containing class:")+
-					"private:\n";
-
-		//build the left part that usually looks like "public final class foo"
-		ret += 		'class ' + info.name + ' ' + 
-					((info.isFinal)?'final ':'');
-					//((info.isAbstract)?'abstract ':'')+
-					
-
-		//if it extends anything, add that here:
+		//C++ has no interfaces, they're just (abstract) classes to inherit from, like the ancestor
+		var parents = [];
 		if(info.hasAncestor)
-			ret += ': public ' + info.ancestor;
+			parents.push('public ' + info.ancestor);
+		if(info.hasInterfaces)
+			parents = parents.concat(info.interfaces.map(function(i){ return 'public ' + i.mName; }));
+		if(parents.length>0)
+			ret += ' : ' + parents.join(', ');
 
-		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			if(info.hasAncestor)
-				ret += ', ';
-			else
-				ret += ' : ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += 'public ' + info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
+		return ret + ' {\n';
+	}
 
-		//finally add the '{'
-		ret += ' {';
-		return ret;
+	//everything with one access level: the constructor and destructor go in public
+	buildCode_Section(item, info, access){
 
+		var members = info.members.filter(function(m){ return parseInt(m.access)==access; });
+		var methods = info.methods.filter(function(m){ return parseInt(m.access)==access; });
+		var ret = '';
+
+		if(access==PUBLIC)
+			ret += this.buildCode_Constructor(item, info) + this.buildCode_Destructor(item, info);
+		if(methods.length>0)
+			ret += this.buildCode_Methods(methods);
+		if(members.length>0)
+			ret += this.buildCode_Members(members);
+
+		if(ret=='')
+			return '';
+
+		return ['private', 'public', 'protected'][access] + ":\n" + ret + "\n";
 	}
 
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\t" + info.name + "()";
-
-		//if the class has an ancestor lets call super in the constructor!
-		if(info.hasAncestor)
-			ret += 	" : " + info.ancestor  + "()";
-
-		ret +=	"{\n" + 
-				"\n\t\t" + this.comment("...") +
-				"\t}";
+		var ret = 	"\t" + this.comment("Constructor") +
+					"\t" + info.name + "()" + ((info.hasAncestor)?' : ' + info.ancestor + '()':'') + " {\n" +
+					"\t\t" + this.comment("...") +
+					"\t}\n";
 		return ret;
 	}
 
-	//build a constructor method for the class:
+	//build a destructor method for the class (virtual, so subclasses get cleaned up properly)
 	buildCode_Destructor(item, info){
 
-		var ret="\t" + this.comment("Destructor") + 
-				"\t~" + info.name + "()";
-
-		ret +=	"{\n" + 
-				"\n\t\t" + this.comment("...") +
-				"\t}";
+		var ret = 	"\n\t" + this.comment("Destructor") +
+					"\t" + ((info.isFinal)?'':'virtual ') + "~" + info.name + "() {\n" +
+					"\t\t" + this.comment("...") +
+					"\t}\n";
 		return ret;
 	}
 
-	//build all the public items at once
-	buildCode_PublicItems(item, info){
+	//build out some methods
+	buildCode_Methods(methods){
 
-		//make sure there actually are public items:
-		if(!info.hasPublicMembers && !info.hasPublicMethods)
-			return '';
+		var ret = "\n\t" + this.comment("Methods");
 
-		var ret = 	"\t" + this.comment("Public Items past this point:") + 
-					"\tpublic:\n";
+		for(var i=0; i<methods.length; i++){
 
-		//if it has public members, add them now:
-		if(info.hasPublicMembers)
-			ret += "\n" + this.buildCode_Members(info.publicMembers, item, info);
+			var method = methods[i];
+			var type = parseInt(method.mType);
 
-		//if it has public methods, add them now:"
-		if(info.hasPublicMethods)
-			ret += "\n" + this.buildCode_Methods(info.publicMethods, item, info);
+			//only virtual methods can be overridden (or marked final) in C++
+			var isVirtual = (method.isAbstract || method.isConst) && !method.isStatic;
 
-		return ret;
+			ret += 	"\t" +
+					((method.isStatic)?'static ':'') +
+					((isVirtual)?'virtual ':'') +
+					this.typeName(type) + ' ' + method.mName + "()" +
+					((method.isConst && !method.isAbstract && !method.isStatic)?' final':'');
+
+			//abstract methods are "pure virtual" and have no body
+			if(method.isAbstract){
+				ret += " = 0;\n\n";
+				continue;
+			}
+
+			ret += 	" {\n" +
+					"\t\t" + this.comment("...");
+
+			//non-void methods have to return something
+			if(type!=VOID)
+				ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + ";\n";
+
+			ret += "\t}\n\n";
+		}
+
+		return ret.replace(/\n\n$/, '\n');
 	}
 
-	//build all the protected items at once
-	buildCode_ProtectedItems(item, info){
+	//build out some member variables
+	buildCode_Members(members){
 
-		//make sure there actually are protected items:
-		if(!info.hasProtectedMembers && !info.hasProtectedMethods)
-			return '';
+		var ret = "\n\t" + this.comment("Member Variables");
 
-		var ret = 	"\t" + this.comment("Protected Items past this point:") + 
-					"\tprotected:\n";
+		for(var i=0; i<members.length; i++){
 
-		//if it has public members, add them now:
-		if(info.hasProtectedMembers)
-			ret += "\n" + this.buildCode_Members(info.protectedMembers, item, info);
+			var member = members[i];
+			var type = parseInt(member.mType);
+			var val = this.memberValue(member);
+			var prefix = '';
 
-		//if it has public methods, add them now:"
-		if(info.hasProtectedMethods)
-			ret += "\n" + this.buildCode_Methods(info.protectedMethods, item, info);
+			//static members can be set up inside the class since C++17 with "inline"; constants can be constexpr
+			//(except strings, which aren't constexpr until C++20)
+			if(member.isStatic && member.isConst)
+				prefix = (type==STRING) ? 'inline static const ' : 'static constexpr ';
+			else if(member.isStatic)
+				prefix = 'inline static ';
+			else if(member.isConst)
+				prefix = 'const ';
 
-		return ret;
-	}
-
-	//build all the private items at once
-	buildCode_PrivateItems(item, info){
-
-		//make sure there actually are private items:
-		if(!info.hasPrivateMembers && !info.hasPrivateMethods)
-			return '';
-
-		var ret = 	"\t" + this.comment("Private Items past this point:") + 
-					"\tprivate:\n";
-
-		//if it has public members, add them now:
-		if(info.hasPrivateMembers)
-			ret += "\n" + this.buildCode_Members(info.privateMembers, item, info);
-
-		//if it has public methods, add them now:"
-		if(info.hasPrivateMethods)
-			ret += "\n" + this.buildCode_Methods(info.privateMethods, item, info);
-
-		return ret;
-	}
-
-	//build out all the methods
-	buildCode_Methods(methods, item, info){
-
-		var typeToStr = ['void', 'int', 'short int', 'long int', 'char', 'float', 'double', 'char', 'string', 'bool'];
-
-		//code to return
-		var ret = '';
-
-		if(info.hasMethods){
-
-			//code to return:
-			ret = "\t" + this.comment("Methods");
-
-			//loop over methods
-			for(var i=0; i<methods.length; i++){
-
-				//get the method
-				var method = methods[i];
-
-				if(method.isAbstract)
-					ret += "\t" + 
-							'virtual ' +
-							typeToStr[parseInt(method.mType)] + ' ' + 
-							method.mName + "()" +
-							((method.isConst)?' final':'') +
-							+ " = 0\n\n";
-				else
-					ret += 	"\t" + 
-							((method.isStatic && !method.isAbstract)?'static ':'') +
-							typeToStr[parseInt(method.mType)] + ' ' + 
-							method.mName + "()" +
-							((method.isConst)?' final':'') +
-							"{\n" + 
-							"\t\t" + this.comment("...") + 
-							"\t}\n\n";
-			}//next i
-
-		}//endif has methods
+			ret += 	"\t" + prefix + this.typeName(type) + ' ' + member.mName +
+					((val!=null) ? ' = ' + this.literal(type, val) : '') + ";\n";
+		}
 
 		return ret;
 	}
 
-	//build out all the member variables
-	buildCode_Members(members, item, info){
-
-		var typeToStr = ['void', 'int', 'short int', 'long int', 'char', 'float', 'double', 'char', 'string', 'bool'];
-		var typeDefaults =  ["Null", 0, 0, 0, 0, '0.0', '0.0', '', '', 'False'];
-
-		//code to return
-		var ret = '';
-
-		if(info.hasMembers){
-
-			//code to return:
-			ret = "\t" + this.comment("Member Variables");
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the method
-				var member = members[i];
-
-				ret += 	"\t" + 
-						((member.isConst)?'const ':'') +
-						((member.isStatic)?'static ':'') +
-						typeToStr[parseInt(member.mType)] + ' ' + 
-						member.mName;
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case DOUBLE:
-							ret += " = " + member.val;
-							break;
-						case SHORT:
-							ret += " = (short int)" + member.val;
-							break;
-						case LONG:
-							ret += " = (long int)" + member.val;
-							break;
-						case BYTE:
-							ret += " = (char)" + member.val;
-							break;
-						case FLOAT:
-							ret += " = " + member.val + 'f';
-							break;
-						case CHAR:
-							ret += " = '" + member.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}else{
-					if(member.isConst)
-						ret += " = " + typeDefaults[member.mType];
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += ";\n";
-
-			}//next i
-
-		}//endif has methods
-
-		return ret;
-	}
-
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/Cpp.txt
 	buildExtraSamplesCode(){
-
-		return 	"// Conditionals\nif(someVar==true){\n\t// ...\n}else if(otherVar>10){\n\t// ...\n}else{"+
-				"\n\t// ...\n}\n\n// Switch only works with numbers / chars\nswitch(someVar){\n\tcase 1:\n"+
-				"\tcase 2:\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tdefault:\n\t\t// .."+
-				".\n}\n\n// For loop\nfor(int i=0; i<10; i++){\n\t// ...\n}\n\n// While loops\nwhile(true){"+
-				"\n\t// ...\n}\n\n// Do-while loops\ndo{\n\t// ...\n}while(true);"+
-				"";
+		return extraSamples;
 	}
 
 }

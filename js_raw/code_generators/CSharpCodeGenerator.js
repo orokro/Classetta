@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/CSharp.txt?raw';
 
 export class CSharpCodeGenerator extends CodeGenerator {
 
@@ -19,6 +20,8 @@ export class CSharpCodeGenerator extends CodeGenerator {
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
 							methods: {
+										//non-virtual methods already can't be overridden; C# has no keyword for it
+										final: false
 									 },
 							members: {
 									 }
@@ -38,38 +41,32 @@ export class CSharpCodeGenerator extends CodeGenerator {
 		//variable to build the code
 		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info) + "\n\n" +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Methods(item, info) + 
 					this.buildCode_Members(item, info) +
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"}";
 
 		return ret;
 	}
-	
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	((info.isPublic)?'public ':'private ') +
+		//build the left part that usually looks like "public sealed class foo"
+		//(a top level class can't be private in C#, internal is the closest thing)
+		var ret = 	((info.isPublic)?'public ':'internal ') +
+					((info.isAbstract)?'abstract ':'') +
 					((info.isFinal)?'sealed ':'') +
-					((info.isAbstract)?'abstract ':'')+
 					'class ' + info.name;
 
-		//if it extends anything, add that here:
+		//the ancestor and interfaces all go after the colon, ancestor first
+		var parents = [];
 		if(info.hasAncestor)
-			ret += ' : ' + info.ancestor;
-
-		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			if(info.hasAncestor)
-				ret += ', ';
-			else
-				ret += ' : ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
+			parents.push(info.ancestor);
+		if(info.hasInterfaces)
+			parents = parents.concat(info.interfaces.map(function(i){ return i.mName; }));
+		if(parents.length>0)
+			ret += ' : ' + parents.join(', ');
 
 		//finally add the '{'
 		ret += ' {';
@@ -80,17 +77,24 @@ export class CSharpCodeGenerator extends CodeGenerator {
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tpublic " + info.name + "()";
-
-		//if the class has an ancestor lets call super in the constructor!
-		if(info.hasAncestor)
-			ret += 	" : base()";
-
-		ret +=	"{\n" + 
+		var ret="\t" + this.comment("Constructor") +
+				"\tpublic " + info.name + "()" + ((info.hasAncestor)?' : base()':'') + "{\n" +
 				"\n\t\t" + this.comment("...") +
-				"\t}";
+				"\t}\n";
 		return ret;
+	}
+
+	//format a value as a C# literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case LONG:		return val + 'L';
+			case FLOAT:		return this.decimal(val) + 'f';
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return "'" + String(val).charAt(0).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
 	}
 
 	//build out all the methods
@@ -108,23 +112,41 @@ export class CSharpCodeGenerator extends CodeGenerator {
 		if(info.hasMethods){
 
 			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\t" + this.comment("Methods");
 
 			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
 				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
 
-				ret += 	"\t" + 
+				//NOTE: C# methods can't be overridden unless they're marked virtual, so "final" needs no keyword
+				ret += 	"\t" +
 						accessToStr[method.access] + ' ' +
+						((method.isAbstract)?'abstract ':'') +
 						((method.isStatic)?'static ':'') +
-						((method.isConst)?'sealed override ':'') +
-						typeToStr[parseInt(method.mType)] + ' ' + 
-						method.mName + "(){\n" + 
-						"\t\t" + this.comment("...") + 
-						"\t}\n\n";
+						typeToStr[type] + ' ' +
+						method.mName + "()";
+
+				//abstract methods have no body
+				if(method.isAbstract){
+					ret += ";\n\n";
+					continue;
+				}
+
+				ret += 	"{\n" +
+						"\t\t" + this.comment("...");
+
+				//non-void methods have to return something
+				if(type!=VOID)
+					ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + ";\n";
+
+				ret += "\t}\n\n";
 			}//next i
+
+			//no blank line after the last method
+			ret = ret.replace(/\n\n$/, '\n');
 
 		}//endif has methods
 
@@ -137,9 +159,9 @@ export class CSharpCodeGenerator extends CodeGenerator {
 		var typeToStr = ['void', 'int', 'short', 'long', 'byte', 'float', 'double', 'char', 'string', 'bool'];
 		var accessToStr = ['private', 'public', 'protected'];
 
-		//get list of methods
+		//get list of members
 		var members = info.members;
-		
+
 		//code to return
 		var ret = '';
 
@@ -148,71 +170,34 @@ export class CSharpCodeGenerator extends CodeGenerator {
 			//code to return:
 			ret = "\t" + this.comment("Member Variables");
 
-			//loop over methods
+			//loop over members
 			for(var i=0; i<members.length; i++){
 
-				//get the method
+				//get the member
 				var member = members[i];
+				var val = this.memberValue(member);
 
-				ret += 	"\t" + 
+				//NOTE: in C# a const is always static, so the two keywords never go together
+				ret += 	"\t" +
 						accessToStr[member.access] + ' ' +
-						((member.isStatic)?'static ':'') +
-						((member.isConst)?'const ':'') +
-						typeToStr[parseInt(member.mType)] + ' ' + 
-						member.mName;
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case DOUBLE:
-							ret += " = " + member.val;
-							break;
-						case SHORT:
-							ret += " = (short)" + member.val;
-							break;
-						case LONG:
-							ret += " = (long)" + member.val;
-							break;
-						case BYTE:
-							ret += " = (byte)" + member.val;
-							break;
-						case FLOAT:
-							ret += " = " + member.val + 'f';
-							break;
-						
-						case CHAR:
-							ret += " = '" + member.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += ";\n";
+						((member.isConst)?'const ':((member.isStatic)?'static ':'')) +
+						typeToStr[parseInt(member.mType)] + ' ' +
+						member.mName +
+						((val!=null) ? ' = ' + this.literal(member.mType, val) : '') +
+						";\n";
 
 			}//next i
 
-		}//endif has methods
+			ret += "\n";
+
+		}//endif has members
 
 		return ret;
 	}
-	
-	// build out some useful common code structures
-	buildExtraSamplesCode(){
 
-		return 	"// Conditionals\nif(someVar==true){\n\t// ...\n}else if(otherVar>10){\n\t// ...\n}else{"+
-				"\n\t// ...\n}\n\n// Switch can use numbers or string labels\nswitch(someVar){\n\tcase 1:"+
-				"\n\tcase 2:\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tcase 5:\n\t\t// C#"+
-				" can goto case labels\n\t\tgoto case 3;\n\tdefault:\n\t\t// ...\n\t\tbreak;\n}\n\n// For loop\n"+
-				"for(int i=0; i<10; i++){\n\t// ...\n}\n\n// For Each loop\nint[] items = new int[]{1, "+
-				"2, 3, 4, 5};\nforeach(int itm in items){\n\t// ...\n}\n\n// While loops\nwhile(true){\n\t"+
-				"// ...\n}\n\n// Do-while loops\ndo{\n\t// ...\n}while(true);"+
-				"";
+	// some useful common code structures, from sample_code/CSharp.txt
+	buildExtraSamplesCode(){
+		return extraSamples;
 	}
 
 }

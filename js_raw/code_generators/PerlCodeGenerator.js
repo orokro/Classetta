@@ -1,5 +1,6 @@
 import { PUBLIC, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/Perl.txt?raw';
 
 export class PerlCodeGenerator extends CodeGenerator {
 
@@ -26,13 +27,10 @@ export class PerlCodeGenerator extends CodeGenerator {
 							methods: {
 										abstract: false,
 										final: false,
-										static: false,
 										private: false,
 										protected: false
 									 },
 							members: {
-										final: true,
-										static: true,
 										private: false,
 										protected: false
 									 }
@@ -48,12 +46,12 @@ export class PerlCodeGenerator extends CodeGenerator {
 
 	//builds the code!
 	buildCode(item, info){
-		var ret = 	this.buildCode_Warnings(item, info) + 
-					this.buildCode_Definition(item, info) + "\n" + 
-					this.buildCode_StaticMembers(item, info) + 
-					this.buildCode_Constructor(item, info) + "\n" +
-					this.buildCode_Methods(item, info) + 
-					this.comment("All Packages must end in a true statement") + 
+		var ret = 	this.buildCode_Warnings(item, info) +
+					this.buildCode_Definition(item, info) +
+					this.buildCode_StaticMembers(item, info) +
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
+					"\n" + this.comment("All Packages must end in a true statement") +
 					"1;";
 
 		return ret;
@@ -64,8 +62,8 @@ export class PerlCodeGenerator extends CodeGenerator {
 
 		var ret = this.getWarningText(info);
 
-		ret +=	"\n" + 
-				"NOTE: "+this.langName+" doesn't have syntax for defining a class. This code belongs in a file called: \"" + info.name + ".pm\".\n" + 
+		ret +=	"\n" +
+				"NOTE: "+this.langName+" doesn't have syntax for defining a class. This code belongs in a file called: \"" + info.name + ".pm\".\n" +
 				"ALSO NOTE: Nobody should use Perl for anything, ever.";
 
 		//finish up the comment
@@ -74,232 +72,129 @@ export class PerlCodeGenerator extends CodeGenerator {
 		return ret;
 	}
 
+	//format a value as a Perl literal of the given type
+	literal(type, val){
+		var single = function(s){ return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"; };
+		switch(parseInt(type)){
+			case CHAR:		return single(String(val).charAt(0));
+			case STRING:	return single(val);
+			case BOOLEAN:	return (val==true || val=="true") ? '1' : '0';
+			default:		return String(val);
+		}
+	}
+
+	//the value a member starts with, as Perl code
+	valueOf(member){
+		var val = this.memberValue(member);
+		return (val==null) ? 'undef' : this.literal(member.mType, val);
+	}
+
+	//name of a member or method, with a leading _ if it's not public (Perl's convention for "private")
+	plName(thing){
+		return ((thing.access==PUBLIC)?'':'_') + thing.mName;
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	"package " + info.name + ";\n\n" + 
-					"use strict;\n" + 
+		var ret = 	"package " + info.name + ";\n\n" +
+					"use strict;\n" +
 					"use warnings;\n";
 
-		//if it has either an ancestor or interfaces:
-		if(info.hasAncestor || info.hasInterfaces){
-
-			//if we have an ancestor, add that now:
-			if(info.hasAncestor)
-				ret += "use "+info.ancestor+";\n";
-
-			ret += 	"\n" + this.comment("Ancestors") + 
-					"our @ISA = qw(\n";
-
-			//if we have an ancestor, add that now:
-			if(info.hasAncestor)
-				ret += "\t"+info.ancestor+"\n";
-
-			//if it has interfaces, lets spit em out
-			/*if(info.hasInterfaces){
-				for(var i=0; i<info.interfaces.length; i++){
-					ret += "\t"+info.interfaces[i].mName+"\n";
-				}//next i
-
-			}*/
-
-			ret += ");"
-		}//ancestors or interfaces
-
-		ret += "\n";
+		//inherit from the ancestor (this also loads its .pm file)
+		if(info.hasAncestor)
+			ret += "use parent '" + info.ancestor + "';\n";
 
 		return ret;
 
 	}
 
-	//build out all the static member variables
+	//constants and static members are package level in Perl
 	buildCode_StaticMembers(item, info){
 
-		var typeDefaults =  ["Null", 0, 0, 0, 0, '0.0', '0.0', '', '', 'False'];
-
-		//get list of methods
-		var items = info.staticMembers;
-		
-		//code to return
+		var me = this;
 		var ret = '';
 
-		if(info.hasStaticMembers>0){
+		var constants = info.members.filter(function(m){ return m.isConst==true; });
+		if(constants.length>0){
+			ret += "\n" + this.comment("Constants");
+			constants.forEach(function(m){
+				ret += "use constant " + m.mName + " => " + me.valueOf(m) + ";\n";
+			});
+		}
 
-			//code to return:
-			ret = 	this.comment("Static Members")
-
-			//loop over methods
-			for(var i=0; i<items.length; i++){
-
-				//get the method
-				var itm = items[i];
-
-				ret += 	'my ' + itm.mName + " = ";
-
-				if(itm.val != null){
-					switch(parseInt(itm.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += itm.val;
-							break;
-						case CHAR:
-							ret += "'" + itm.val + "'";
-							break;
-						case STRING:
-							ret += "\"" + itm.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += this.firstToUpper(itm.val);
-							break
-					}//swatch
-				}else{
-					ret += "undef";
-				}//has default value
-
-				//apply the new line
-				ret += ";\n";
-
-			}//next i
-			ret += "\n";
-		}//endif has statics
+		var statics = info.members.filter(function(m){ return m.isStatic==true && m.isConst!=true; });
+		if(statics.length>0){
+			ret += "\n" + this.comment("Static Members (package variables)");
+			statics.forEach(function(m){
+				ret += ((m.access==PUBLIC)?'our':'my') + " $" + m.mName + " = " + me.valueOf(m) + ";\n";
+			});
+		}
 
 		return ret;
 	}
 
-	//build a constructor method for the class:
+	//the constructor makes a hash with all the instance variables and blesses it into the class
 	buildCode_Constructor(item, info){
 
-		var ret=this.comment("Constructor") + 
-				"sub new {\n" + 
-				"\tmy $class = shift;\n\n" + 
-				"\tmy $self = {\n";
+		var me = this;
+		var members = info.members.filter(function(m){ return m.isStatic!=true && m.isConst!=true; });
 
-		ret += 	this.buildCode_Members(item, info);
+		var ret = 	"\n" + this.comment("Constructor") +
+					"sub new {\n" +
+					"\tmy ($class) = @_;\n\n";
 
-		ret += 	"\t};\n\n" + 
-				"\tbless($self, $class);\n";
+		if(info.hasAncestor){
 
-		if(info.hasAncestor)
-			ret += 	"\n\t" + this.comment("Call Super Constructor") + 
-					"\t$self->SUPER::new();\n";
+			//let the ancestor build the object, then add our own members to it
+			ret += 	"\t" + this.comment("Call Super Constructor") +
+					"\tmy $self = $class->SUPER::new();\n";
+			if(members.length>0){
+				ret += "\n\t" + this.comment("Instance Variables");
+				members.forEach(function(m){
+					ret += "\t$self->{" + me.plName(m) + "} = " + me.valueOf(m) + ";\n";
+				});
+			}
 
-		ret += "\n}\n";
+		}else{
 
-		return ret;
-	}
+			ret += 	"\tmy $self = bless {\n";
+			members.forEach(function(m){
+				ret += "\t\t" + me.plName(m) + " => " + me.valueOf(m) + ",\n";
+			});
+			ret += "\t}, $class;\n";
+		}
 
-	//build out all the member variables
-	buildCode_Members(item, info){
-
-		var typeDefaults =  ["undef", 0, 0, 0, 0, '0.0', '0.0', '', '', 'False'];
-
-		//get list of methods
-		var items = item.getMembers().filter(function(n){ return (n.isStatic!=true);});
-		
-		//code to return
-		var ret = '';
-
-		if(items.length>0){
-
-			//code to return:
-			//ret = 	this.comment("Members");
-
-			//loop over methods
-			for(var i=0; i<items.length; i++){
-
-				//get the method
-				var itm = items[i];
-				ret += 	"\t\t" + ((itm.access==PUBLIC)?'':'_') + itm.mName + ' => ';
-
-				if(itm.val != null){
-					switch(parseInt(itm.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += itm.val;
-							break;
-						case CHAR:
-							ret += "'" + itm.val + "'";
-							break;
-						case STRING:
-							ret += "\"" + itm.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += this.firstToUpper(itm.val);
-							break
-					}//swatch
-				}else{
-					ret += " = undef"
-				}//has default value
-
-				//apply the new line
-				ret += ",\n";
-
-			}//next i
-			
-		}//endif has constnats
-
+		ret += 	"\n\t" + this.comment("...") +
+				"\treturn $self;\n" +
+				"}\n";
 		return ret;
 	}
 
 	//build out all the methods
 	buildCode_Methods(item, info){
 
-		//get list of methods
-		var methods = info.methods;
+		var me = this;
+		if(!info.hasMethods)
+			return '';
 
-		//code to return
-		var ret = '';
+		var ret = "\n" + this.comment("Methods");
+		info.methods.forEach(function(m){
+			ret += 	"sub " + me.plName(m) + " {\n" +
+					"\tmy (" + ((m.isStatic)?'$class':'$self') + ") = @_;\n";
+			if(m.isAbstract)
+				ret += "\tdie \"Abstract method " + m.mName + "() must be implemented by a subclass\\n\";\n";
+			else
+				ret += "\t" + me.comment("...");
+			ret += "}\n\n";
+		});
 
-		if(info.hasMethods){
-
-			//code to return:
-			ret = this.comment("Methods");
-
-			//loop over methods
-			for(var i=0; i<methods.length; i++){
-
-				//get the method
-				var method = methods[i];
-
-				if(method.isStatic==true)
-					ret += 	'sub ' + ((method.access==PUBLIC)?'':'_') + method.mName + " {\n" + 
-							"\t" + this.comment("...") + 
-							"}\n\n";
-				else
-					ret +=  'sub ' + ((method.access==PUBLIC)?'':'_') + method.mName + " {\n" + 
-							"\tmy $self = shift;\n" + 
-							"\t" + this.comment("...") + 
-							"}\n\n";
-			}//next i
-
-		}//endif has methods
-
-		return ret;
+		return ret.replace(/\n\n$/, '\n');
 	}
 
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/Perl.txt
 	buildExtraSamplesCode(){
-
-		return 	"# Conditionals\nif($someVar==true){\n\t# ...\n}elsif($otherVar>10){\n\t# ...\n}else{\n\t#"+
-				" ...\n}\n\n# Switch statements via tinyurl.com/oxrnyq4\nuse Switch;\nswitch ($value) "+
-				"{\n\tcase 17         { print \"number 17\"       }\n\tcase \"snipe\"    { print \"a snipe"+
-				"\"         }\n\tcase /[a-f]+\/i  { print \"pattern matched\" }\n\tcase [1..10,42] { prin"+
-				"t \"in the list\"     }\n\tcase (@array)   { print \"in the array\"    }\n\tcase (%hash)"+
-				"    { print \"in the hash\"     }\n\telse            { print \"no case applies\" }\n}\n\n"+
-				"# For loop\nfor (my $i=0; $i<10; $i++) {\n\t// ...\n}\n\n# For Each loop via tinyurl.c"+
-				"om/qxjg9jg\nmy @items = (\"apple\", \"orange\", \"banana\");\nforeach my $item(@items) {"+
-				"\n\tprint \"$item\n\";\n}\n\n# While loops\nwhile(1){\n\t# ...\n}\n\n# Do-while loops\ndo{\n\t# "+
-				"...\n}while(1);"+
-				"";
+		return extraSamples;
 	}
 
 }

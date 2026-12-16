@@ -1,4 +1,4 @@
-import { PRIVATE, PUBLIC, PROTECTED } from './ClassItem.js';
+import { PRIVATE, PUBLIC, PROTECTED, VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from './ClassItem.js';
 
 /*
 	This the parent class for all the language code generators.
@@ -39,12 +39,15 @@ export class CodeGenerator{
 			code = 	this.buildCode(item, info);
 		}
 
+		//the generators write plain source code, so escape it before it goes into the page as HTML
+		code = this.escapeHTML(code);
+
 		//if "extraCodeSamples" was specified, we should add a second section with generic code samples
 		if(extraCodeSamples==true){
 
 			code += "\n\n<hr>" + 
-					this.buildExtraSamplesComment() + 
-					this.buildExtraSamplesCode() + "\n\n\n";
+					this.escapeHTML(this.buildExtraSamplesComment() + 
+					this.buildExtraSamplesCode()) + "\n\n\n";
 		}
 
 		//lets convert tabs into spaces before appending to the dom...
@@ -56,6 +59,45 @@ export class CodeGenerator{
 		//apply the code highlighting
 		hljs.highlightBlock(this.codeDOM[0]);
 
+	}
+
+	//escape text so it shows up literally inside the page's HTML
+	escapeHTML(str){
+		return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	}
+
+	//the value a member starts with: what the user typed, or, for a constant with no value,
+	//the type's zero value (constants have to be initialized in most languages). null = no value.
+	memberValue(member){
+		if(member.val != null && member.val !== '')
+			return member.val;
+		if(member.isConst==true)
+			return this.zeroValue(parseInt(member.mType));
+		return null;
+	}
+
+	//a sensible "empty" value for a type, as a JS value (the generators format it for their language)
+	zeroValue(type){
+		switch(parseInt(type)){
+			case STRING: return '';
+			case CHAR: return ' ';
+			case BOOLEAN: return false;
+			case FLOAT:
+			case DOUBLE: return 0.0;
+			case VOID: return null;
+			default: return 0;
+		}
+	}
+
+	//a number written with a decimal point, for languages where 2 and 2.0 mean different types
+	decimal(val){
+		var str = String(val);
+		return (/^-?\d+$/.test(str)) ? str + '.0' : str;
+	}
+
+	//escape a string value so it can sit inside double quotes in most C-like languages
+	quote(str){
+		return '"' + String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 	}
 
 	//when generating warnings, or processing the lists of members and methods, some general pre-processing of the ClassItem would be useful
@@ -79,18 +121,22 @@ export class CodeGenerator{
 		var	_constMembers = (_members.filter(function(n){ return (n.isConst==true); }));
 		var	_initMembers = (_members.filter(function(n){ return (n.val!=null); }));
 		
+		//a class with abstract methods has to be abstract itself
+		var _isAbstract = (item.getAbstract()==true || _abstractMethods.length>0);
+
 		//build one giant object of infos!
 		var ret = {
 
 			//pass through properties
 			name: item.getName(),
 			isPublic: item.getPublic(),
-			isAbstract: item.getAbstract(),
+			isAbstract: _isAbstract,
+			abstractBecauseOfMethods: (_isAbstract && item.getAbstract()!=true),
 			isFinal: item.getFinal(),
 
 
 			//inheritance realted info:
-			hasAncestor: (typeof(item.getAncestor()!="undefined") && item.getAncestor()!=null),
+			hasAncestor: (typeof(item.getAncestor())!=="undefined" && item.getAncestor()!=null && item.getAncestor()!=""),
 			ancestor: item.getAncestor(),
 
 
@@ -220,6 +266,9 @@ export class CodeGenerator{
 		var warn = function(statement){ ret += ("\nWarning! " + statement); hasWarnings=true; };
 
 		// CLASS LEVEL WARNINGS
+
+			if(info.abstractBecauseOfMethods && this.checkSupports(this.features.abstract))
+				warn("The class has Abstract Methods, so it is declared Abstract too.");
 
 			if(info.isAbstract && info.isFinal)
 				warn("You specified both Abstract and Final. That's probably not what you meant.");

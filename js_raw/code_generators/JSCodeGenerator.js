@@ -16,8 +16,8 @@ export class JSCodeGenerator extends CodeGenerator {
 		this.DOM.html('<div class="GenHeader">' +
 							'JavaScript has multiple implementations, choose your flavor!<br>' +
 							'<div class="options">' + 
-								'<input type="radio" name="optFlavJS" id="opt01" value="01" checked><label for="opt01">Vanilla JS</label> ' + 
-								'<input type="radio" name="optFlavJS" id="opt02" value="02"><label for="opt02">ES6 / Babel</label> ' + 
+								'<input type="radio" name="optFlavJS" id="opt01" value="01" checked><label for="opt01">Modern JS</label> ' + 
+								'<input type="radio" name="optFlavJS" id="opt02" value="02"><label for="opt02">Old-school JS (ES5)</label> ' + 
 								'<input type="radio" name="optFlavJS" id="opt03" value="03"><label for="opt03">TypeScript</label> ' + 
 							'</div>' +
 						'</div>' +
@@ -27,8 +27,8 @@ export class JSCodeGenerator extends CodeGenerator {
 		
 		//create generators for each type of JS
 		this.codeGenerators = [];
-		this.codeGenerators.push( new VanillaJSCodeGenerator(this.DOM.find('#SubTab_01')) );
-		this.codeGenerators.push( new ES6CodeGenerator(this.DOM.find('#SubTab_02')) );
+		this.codeGenerators.push( new ES6CodeGenerator(this.DOM.find('#SubTab_01')) );
+		this.codeGenerators.push( new VanillaJSCodeGenerator(this.DOM.find('#SubTab_02')) );
 		this.codeGenerators.push( new TypeScriptCodeGenerator(this.DOM.find('#SubTab_03')) );
 		
 		//bind event for the option boxes to switch out the code.

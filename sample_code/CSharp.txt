@@ -25,13 +25,20 @@ switch(someVar){
 		break;
 }
 
+// Switch expressions give back a value
+string size = someVar switch {
+	1 or 2 or 3 => "small",
+	4 => "medium",
+	_ => "large"
+};
+
 // For loop
 for(int i=0; i<10; i++){
 	// ...
 }
 
 // For Each loop
-int[] items = new int[]{1, 2, 3, 4, 5};
+int[] items = {1, 2, 3, 4, 5};
 foreach(int itm in items){
 	// ...
 }

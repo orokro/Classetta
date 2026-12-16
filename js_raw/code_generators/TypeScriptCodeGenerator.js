@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/TypeScript.txt?raw';
 
 export class TypeScriptCodeGenerator extends CodeGenerator {
 
@@ -18,12 +19,10 @@ export class TypeScriptCodeGenerator extends CodeGenerator {
 		//set up what this class supports:
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
-							abstract: false,
 							final: false,
 							private: false,
 							methods: {
-										final: false,
-										abstract: false,
+										final: false
 									 },
 							members: {
 									 }
@@ -46,117 +45,79 @@ export class TypeScriptCodeGenerator extends CodeGenerator {
 		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info) + "\n" +
 					this.buildCode_Members(item, info) +
-					this.buildCode_Constructor(item, info) + "\n" +
-					this.buildCode_MemberAssignments(item, info) + 
-					"\t\t" + this.comment("...") +
-					"\t}\n\n" + 
-					this.buildCode_Methods(item, info) + 
-					this.buildCode_Constants(item, info) + 
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"}";
 
 		return ret;
 	}
-	
+
+	//TypeScript names for our types
+	typeName(type){
+		return ['void', 'number', 'number', 'number', 'number', 'number', 'number', 'string', 'string', 'boolean'][parseInt(type)];
+	}
+
+	//format a value as a TypeScript literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case CHAR:		return this.quote(String(val).charAt(0));
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	'class ' + info.name;
+		var ret = ((info.isAbstract)?'abstract ':'') + 'class ' + info.name;
 
 		//if it extends anything, add that here:
 		if(info.hasAncestor)
 			ret += ' extends ' + info.ancestor;
 
 		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			ret += ' implements ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
+		if(info.hasInterfaces)
+			ret += ' implements ' + info.interfaces.map(function(i){ return i.mName; }).join(', ');
 
-		//finally add the '{'
-		ret += ' {';
-		return ret;
-
+		return ret + ' {\n';
 	}
 
-	//build out all the member variables
+	//class fields: constants, statics, then instance members
 	buildCode_Members(item, info){
 
-		var typeToStr = ['void', 'number', 'number', 'number', 'number', 'number', 'number', 'string', 'string', 'boolean'];
-		var typeDefaults =  [null, 0, 0, 0, 0, '0.0', '0.0', '', '', 'false'];
 		var accessToStr = ['private', 'public', 'protected'];
-
-		//get list of members and filter statics
-		var statics = item.getMembers().filter(function(n){ return (n.isStatic==true && n.isConst!=true); });
-		
-		//code to return
+		var me = this;
 		var ret = '';
+		var field = function(m){
+			var val = me.memberValue(m);
+			return 	"\t" + accessToStr[m.access] + ' ' +
+					((m.isStatic)?'static ':'') +
+					((m.isConst)?'readonly ':'') +
+					m.mName + ': ' + me.typeName(m.mType) + ((val==null)?' | null':'') +
+					" = " + ((val==null)?'null':me.literal(m.mType, val)) + ";\n";
+		};
 
+		var constants = info.members.filter(function(m){ return m.isConst==true; });
+		if(constants.length>0){
+			ret += "\t" + this.comment("Constants");
+			constants.forEach(function(m){ ret += field(m); });
+			ret += "\n";
+		}
+
+		var statics = info.members.filter(function(m){ return m.isStatic==true && m.isConst!=true; });
 		if(statics.length>0){
+			ret += "\t" + this.comment("Static Members");
+			statics.forEach(function(m){ ret += field(m); });
+			ret += "\n";
+		}
 
-			//code to return:
-			ret = "\n\t" + this.comment("Static Member Variables");
-
-			//loop over methods
-			for(var i=0; i<statics.length; i++){
-
-				//get the method
-				var itm = statics[i];
-
-				ret += 	"\tstatic " + itm.mName + ': ' + typeToStr[parseInt(itm.mType)];
-
-				if(itm.val != null){
-					switch(parseInt(itm.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += " = " + itm.val;
-							break;
-						case CHAR:
-							ret += " = '" + itm.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + itm.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + itm.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += " = " + typeDefaults[itm.mType];
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += ";\n";
-
-			}//next i
-
-		}//endif has methods
-
-		//now lets get a list of the non-statics, non-constants
-		var members = item.getMembers().filter(function(n){ return ( n.isStatic!=true && n.isConst!=true); });
-
+		var members = info.members.filter(function(m){ return m.isStatic!=true && m.isConst!=true; });
 		if(members.length>0){
-
-			//code to return:
-			ret += "\n\t" + this.comment("Member Variables");
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the method
-				var itm = members[i];
-
-				ret += 	"\t" + accessToStr[itm.access] + ' ' + itm.mName + ': ' + typeToStr[parseInt(itm.mType)] + ";\n";
-			}//next i
-
-		}//endif has methods
+			ret += "\t" + this.comment("Member Variables");
+			members.forEach(function(m){ ret += field(m); });
+			ret += "\n";
+		}
 
 		return ret;
 	}
@@ -164,189 +125,66 @@ export class TypeScriptCodeGenerator extends CodeGenerator {
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\n\t" + this.comment("Constructor") + 
-				"\tconstructor(){\n";
+		var ret = 	"\t" + this.comment("Constructor") +
+					"\tconstructor(){\n";
 
 		//if the class has an ancestor lets call super in the constructor!
-		if(item.getAncestor()!=null && item.getAncestor!="")
-			ret += 	"\n\t\t" + this.comment("Call Super Constructor") + 
-					"\t\tsuper();\n";
-		return ret;
-	}
+		if(info.hasAncestor)
+			ret += 	"\t\t" + this.comment("Call Super Constructor") +
+					"\t\tsuper();\n\n";
 
-	//build out all the member variables
-	buildCode_MemberAssignments(item, info){
-
-		var typeToStr = ['void', 'int', 'short', 'long', 'byte', 'float', 'double', 'char', 'String', 'boolean'];
-
-		//get list of methods that are not static or constants
-		var members = item.getMembers().filter(function(n){ return (n.isStatic!=true && n.isConst!=true); });
-		
-		//filter out members that do actually have an initial value
-		members = members.filter(function(n){ return (n.val!=null); });
-
-		//code to return
-		var ret = '';
-
-		if(members.length>0){
-
-			//code to return:
-			ret = "\t\t" + this.comment("Initialize Member Variables");
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the method
-				var itm = members[i];
-
-				ret += 	"\t\tthis." + itm.mName;
-
-				//since we filted the members arealdy, it's gaurented to have a value
-				//no need to check again
-				switch(parseInt(itm.mType)){
-					case INT:
-					case DOUBLE:
-					case SHORT:
-					case LONG:
-					case BYTE:
-					case FLOAT:
-						ret += " = " + itm.val;
-						break;
-					case CHAR:
-						ret += " = '" + itm.val + "'";
-						break;
-					case STRING:
-						ret += " = \"" + itm.val + "\"";
-						break;
-					case BOOLEAN:
-						ret += " = " + itm.val.toString();
-						break
-				}//swatch
-
-
-				//apply the semicolon and new line
-				ret += ";\n";
-
-			}//next i
-
-			ret += "\n";
-		}//endif has methods
-
+		ret +=	"\t\t" + this.comment("...") +
+				"\t}\n";
 		return ret;
 	}
 
 	//build out all the methods
 	buildCode_Methods(item, info){
 
-		var typeToStr = ['void', 'number', 'number', 'number', 'number', 'number', 'number', 'string', 'string', 'boolean'];
-		var accessToStr = ['private', 'public'];
-
-		//get list of methods
-		var methods = item.getMethods();
-
-		//code to return
+		var accessToStr = ['private', 'public', 'protected'];
+		var methods = info.methods;
 		var ret = '';
 
-		if(methods.length>0){
+		if(info.hasMethods){
 
-			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\t" + this.comment("Methods");
 
-			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
-				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
 
-				ret += 	"\t" + 
-						accessToStr[method.access] + ' ' +
+				ret += 	"\t" + accessToStr[method.access] + ' ' +
+						((method.isAbstract)?'abstract ':'') +
 						((method.isStatic)?'static ':'') +
-						method.mName + "(): " + typeToStr[parseInt(method.mType)] + "{\n" + 
-						"\t\t" + this.comment("...") + 
-						"\t}\n\n";
-			}//next i
+						method.mName + "(): " + this.typeName(type);
 
-		}//endif has methods
+				//abstract methods have no body
+				if(method.isAbstract){
+					ret += ";\n\n";
+					continue;
+				}
 
-		return ret;
-	}
+				ret += 	" {\n" +
+						"\t\t" + this.comment("...");
 
-	buildCode_Constants(item, info){
+				//non-void methods have to return something
+				if(type!=VOID)
+					ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + ";\n";
 
-		var typeToStr = ['void', 'number', 'number', 'number', 'number', 'number', 'number', 'string', 'string', 'boolean'];
-		var typeDefaults =  [null, 0, 0, 0, 0, '0.0', '0.0', '', '', 'false'];
-		var accessToStr = ['private', 'public', 'protected'];
+				ret += "\t}\n\n";
+			}
 
-		//get list of members and filter statics
-		var constants = info.constMembers;
-		
-		//code to return
-		var ret = '';
-
-		if(info.hasConstMembers){
-
-			//code to return:
-			ret = 	"\t" + this.comment("Constants") +
-					"\t" + this.comment("NOTE: TypeScript does not natively support constants.") + 
-					"\t" + this.comment("This section is a workaround described here: http://tinyurl.com/op776sg");
-
-			//loop over methods
-			for(var i=0; i<constants.length; i++){
-
-				//get the method
-				var itm = constants[i];
-
-				ret += 	"\tpublic static get " + itm.mName + ': ' + typeToStr[parseInt(itm.mType)] + " { return ";
-
-				if(itm.val != null){
-					switch(parseInt(itm.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += itm.val;
-							break;
-						case CHAR:
-							ret += "'" + itm.val + "'";
-							break;
-						case STRING:
-							ret += "\"" + itm.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += itm.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += typeDefaults[itm.mType];
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += "; }\n";
-
-			}//next i
-
-			ret += "\n";
-
-		}//endif has methods
+			//no blank line after the last method
+			ret = ret.replace(/\n\n$/, '\n');
+		}
 
 		return ret;
 	}
 
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/TypeScript.txt
 	buildExtraSamplesCode(){
-
-		return 	"// Conditionals\nif(someVar==true){\n\t// ...\n}else if(otherVar>10){\n\t// ...\n}else{"+
-				"\n\t// ...\n}\n\n// Switch can use numbers or string labels\nswitch(someVar){\n\tcase 1:"+
-				"\n\tcase 2:\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tcase \"five\":\n\t\t"+
-				"// JS can use string labels also\n\t\tbreak;\n\tdefault:\n\t\t// ...\n}\n\n// For loop\nfor("+
-				"let i=0; i<10; i++){\n\t// ...\n}\n\n// For In loop\n// NOTE: Look this one up, it's g"+
-				"ot some gotcha's.\nitems = [1, 2, 3, 4, 5];\nfor(let i in items){\n\t// ...\n}\n\n// Fo"+
-				"r Of Loop\n// NOTE: look up for details, but this is closer to for-each\nfor(let i"+
-				" of items){\n\t// ...\n}\n\n// While loops\nwhile(true){\n\t// ...\n}\n\n// Do-while loops\n"+
-				"do{\n\t// ...\n}while(true);"+
-				"";
+		return extraSamples;
 	}
 
 }

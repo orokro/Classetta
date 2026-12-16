@@ -1,7 +1,7 @@
 // Conditionals
-if($someVar==TRUE){
+if($someVar == true){
 	// ...
-}elseif($otherVar>10){
+}elseif($otherVar > 10){
 	// ...
 }else{
 	// ...
@@ -24,13 +24,20 @@ switch($someVar){
 		// ...
 }
 
+// match (PHP 8+) is a stricter switch that gives back a value
+$size = match($someVar){
+	1, 2, 3 => "small",
+	4 => "medium",
+	default => "large",
+};
+
 // For loop
 for($i=0; $i<10; $i++){
 	// ...
 }
 
 // For Each loop
-$items = array(1, 2, 3, 4, 5);
+$items = [1, 2, 3, 4, 5];
 foreach($items as $itm){
 	// ...
 }
@@ -41,11 +48,11 @@ foreach($items as $key => $value){
 }
 
 // While loops
-while(TRUE){
+while(true){
 	// ...
 }
 
 // Do-while loops
 do{
 	// ...
-}while(TRUE);
+}while(true);

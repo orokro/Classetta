@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { PUBLIC, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/VanillaJS.txt?raw';
 
 export class VanillaJSCodeGenerator extends CodeGenerator {
 
@@ -7,7 +8,7 @@ export class VanillaJSCodeGenerator extends CodeGenerator {
 		super(DOM);	
 
 		//Make note of language name
-		this.langName = "Vanilla JavaScript";
+		this.langName = "JavaScript (ES5)";
 
 		//set up comment styles
 		this.singleLineComments = "// ";
@@ -18,7 +19,6 @@ export class VanillaJSCodeGenerator extends CodeGenerator {
 		//set up what this class supports:
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
-							inheritance: false,
 							interfaces: false,
 							final: false,
 							abstract: false,
@@ -51,328 +51,134 @@ export class VanillaJSCodeGenerator extends CodeGenerator {
 	buildCode(item, info){
 
 		//variable to build the code
-		var ret = 	this.buildCode_Warnings(item, info) + 
-					this.buildCode_Definition(item, info) + "\n\n" +
+		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Constructor(item, info) +
-					"\t" + this.comment("...") + 
-					"}\n\n" + 
-					this.buildCode_Prototype(item, info) + 
-					this.buildCode_Constants(item, info) +
-					this.buildCode_StaticMembers(item, info) +
-					this.buildCode_StaticMethods(item, info);
+					this.buildCode_Inheritance(item, info) +
+					this.buildCode_Methods(item, info) +
+					this.buildCode_Statics(item, info);
 
-		return ret;
+		return ret.replace(/\n+$/, '');
 	}
-	
-	//build essentially the first line of the class: the defition
-	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	'var ' + info.name + " = function(){ ";
-
-		//if it extends anything, add that here:
-		//var ancestor = item.getAncestor();
-		//if(ancestor!=null && ancestor!='')
-		//	ret += ' extends ' + ancestor;
-
-		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			ret += this.comment('implements ', false);
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
+	//format a value as a JavaScript literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case CHAR:		return this.quote(String(val).charAt(0));
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
 		}
-
-		return ret;
 	}
 
-	//build a constructor method for the class:
+	//name of a member or method, with a leading _ if it's not public (the old convention for "private")
+	jsName(thing){
+		return ((thing.access==PUBLIC)?'':'_') + thing.mName;
+	}
+
+	//in ES5 the class *is* its constructor function, which also sets up the instance variables
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor");
+		var me = this;
+		var ret = 	this.comment("Constructor") +
+					"function " + info.name + "(){\n";
 
-		//if this class is abstract when a put in the abstract hack
-		if(info.isAbstract){
+		//JavaScript has no abstract classes, but a constructor can refuse to build the class itself
+		if(info.isAbstract)
+			ret += 	"\t" + this.comment("JavaScript has no abstract classes, but this stops the class itself being created") +
+					"\tif(this.constructor === " + info.name + ")\n" +
+					"\t\tthrow new TypeError(\"Cannot create an instance of the abstract class " + info.name + "\");\n\n";
 
-			ret += 	"\n\t" + this.comment("JavaScript doesn't natively support Abstract classes, but this solution is a hack that attempts to solve that.") +
-					"\t" + this.comment("Found here: http://tinyurl.com/nhmhc4z") + 
-					"\tif (new.target === " + info.name + "){\n" + 
-					"\t\tthrow new TypeError(\"Cannot construct Abstract instances directly\");\n" + 
-					"\t}\n\n";
+		//if the class has an ancestor lets call its constructor too
+		if(info.hasAncestor)
+			ret += 	"\t" + this.comment("Call Super Constructor") +
+					"\t" + info.ancestor + ".call(this);\n\n";
 
-		}
-		/*
-		//if the class has an ancestor lets call super in the constructor!
-		if(item.getAncestor()!=null && item.getAncestor!="")
-			ret += 	"\n\t// call super constructor\n" + 
-					"\tsuper();\n";*/
-
-		return ret;
-	}
-	
-	//make the prototype
-	buildCode_Prototype(item, info){
-
-		//use the otehr buildings to make the prototypes components
-		var ret = 	info.name + ".prototype = {\n\n" + 
-					this.buildCode_Members(item, info) + 
-					this.buildCode_Methods(item, info);
-
-		//remove the last comma:
-		ret = ret.split(',');
-		ret = ret.splice(0, ret.length-1).join(',') + ret[ret.length-1]
-
-		//close the prototype area
-		ret +=		"}\n\n";
-
-		return ret;
-	}
-
-	//build out all the member variables
-	buildCode_Members(item, info){
-
-		var typeDefaults =  [null, 0, 0, 0, 0, '0.0', '0.0', '', '', 'false'];
-
-		//get list of methods and filter out static methods and constants
-		var members = item.getMembers().filter(function(n){ return (n.isStatic!=true && n.isConst!=true); });
-		
-		//code to return
-		var ret = '';
-
+		var members = info.members.filter(function(m){ return m.isStatic!=true && m.isConst!=true; });
 		if(members.length>0){
-
-			ret += 	"\t" + this.comment("Member Variables");
-
-			for(var i=0; i<members.length; i++){
-
-				var itm = members[i];
-
-				ret += "\t" + itm.mName + ": ";
-
-				if(itm.val != null){
-					switch(parseInt(itm.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += itm.val;
-							break;						
-						case CHAR:
-							ret += "'" + itm.val + "'";
-							break;
-						case STRING:
-							ret += "\"" + itm.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += itm.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += typeDefaults[itm.mType];
-				}//has default value
-
-				//add semicolon and new line
-				ret += ",\n";
-
-			}//next i
-
+			ret += "\t" + this.comment("Member Variables");
+			members.forEach(function(m){
+				var val = me.memberValue(m);
+				ret += "\tthis." + me.jsName(m) + " = " + ((val==null)?'null':me.literal(m.mType, val)) + ";\n";
+			});
 			ret += "\n";
 		}
 
+		ret +=	"\t" + this.comment("...") +
+				"}\n";
 		return ret;
 	}
 
-	//build out all the methods
+	//inheritance in ES5 means chaining the prototypes together
+	buildCode_Inheritance(item, info){
+
+		if(!info.hasAncestor)
+			return '';
+
+		return 	"\n" + this.comment("Inherit from " + info.ancestor) +
+				info.name + ".prototype = Object.create(" + info.ancestor + ".prototype);\n" +
+				info.name + ".prototype.constructor = " + info.name + ";\n";
+	}
+
+	//instance methods live on the prototype
 	buildCode_Methods(item, info){
 
-		//get list of methods and filter out static ones
-		var methods = item.getMethods().filter(function(n){ return (n.isStatic!=true); });
+		var me = this;
+		var methods = info.methods.filter(function(m){ return m.isStatic!=true; });
+		if(methods.length==0)
+			return '';
 
-		//code to return
+		var ret = "\n" + this.comment("Methods");
+		methods.forEach(function(m){
+			ret += info.name + ".prototype." + me.jsName(m) + " = function(){\n";
+			if(m.isAbstract)
+				ret += "\tthrow new Error(\"Abstract method " + m.mName + "() must be implemented by a subclass\");\n";
+			else
+				ret += "\t" + me.comment("...");
+			ret += "};\n\n";
+		});
+		return ret;
+	}
+
+	//static members, constants and static methods hang off the constructor function itself
+	buildCode_Statics(item, info){
+
+		var me = this;
 		var ret = '';
 
+		var constants = info.members.filter(function(m){ return m.isConst==true; });
+		if(constants.length>0){
+			ret += 	"\n" + this.comment("Constants") +
+					this.comment("NOTE: ES5 has no constant properties, ALL_CAPS is just a convention.");
+			constants.forEach(function(m){
+				ret += info.name + "." + me.jsName(m) + " = " + me.literal(m.mType, me.memberValue(m)) + ";\n";
+			});
+		}
+
+		var statics = info.members.filter(function(m){ return m.isStatic==true && m.isConst!=true; });
+		if(statics.length>0){
+			ret += "\n" + this.comment("Static Members");
+			statics.forEach(function(m){
+				var val = me.memberValue(m);
+				ret += info.name + "." + me.jsName(m) + " = " + ((val==null)?'null':me.literal(m.mType, val)) + ";\n";
+			});
+		}
+
+		var methods = info.methods.filter(function(m){ return m.isStatic==true; });
 		if(methods.length>0){
-
-			//code to return:
-			ret = "\t" + this.comment("Methods");
-
-			//loop over methods
-			for(var i=0; i<methods.length; i++){
-
-				//get the method
-				var method = methods[i];
-
-				ret += 	"\t" + method.mName + ": function(){\n" + 
-						"\t\t//...\n" + 
-						"\t},\n";
-			}//next i
-
-		}//endif has methods
-
-		return ret;
-	}
-
-	//filter out and display constants before the class actually starts
-	buildCode_Constants(item, info){
-
-		var typeDefaults =  [null, 0, 0, 0, 0, '0.0', '0.0', '', '', 'false'];
-
-		//get just constants
-		var constants = info.constMembers;
-
-		var ret='';
-
-		if(info.hasConstMembers){
-
-			ret += 	this.comment("Constants") + 
-					this.comment("NOTE: JavaScript doesn't natively support constants.") +
-					this.comment("Using all caps is a convention, but doesn't actually make them immutable."); 
-
-			for(var i=0; i<constants.length; i++){
-
-				var constant = constants[i];
-
-				//get conver the name to CONSTANT_STYLE
-				var name = constant.mName.replace(/([A-Z].)/g, '_$1');
-				if(name.charAt(0)=='_') name = name.substr(1);
-				name = name.toUpperCase();
-
-				ret +=  item.getName() + "." + name + " = ";
-
-				if(constant.val != null){
-					switch(parseInt(constant.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += constant.val;
-							break;						
-						case CHAR:
-							ret += "'" + constant.val + "'";
-							break;
-						case STRING:
-							ret += "\"" + constant.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += constant.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += typeDefaults[constant.mType];
-				}//has default value
-
-				//add semicolon and new line
-				ret += ";\n";
-
-			}//next i
-
-			ret += "\n";
-		}
-
-		return ret;
-
-	}
-
-	//build out just the static members
-	buildCode_StaticMembers(item, info){
-
-		var typeDefaults =  [null, 0, 0, 0, 0, '0.0', '0.0', '', '', 'false'];
-
-		//get just static members`
-		var members = info.staticMembers;
-
-		var ret='';
-
-		if(info.hasStaticMembers){
-
-			ret += 	this.comment("Static Members");
-
-			for(var i=0; i<members.length; i++){
-
-				var member = members[i];
-
-				ret +=  info.name + "." + members[i].mName;
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += " = " + member.val;
-							break;						
-						case CHAR:
-							ret += " = '" + member.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += " = " + typeDefaults[member.mType];
-				}//has default value
-
-				//add semicolon and new line
-				ret += ";\n";
-
-			}//next i
-
-			ret += "\n";
+			ret += "\n" + this.comment("Static Methods");
+			methods.forEach(function(m){
+				ret += 	info.name + "." + me.jsName(m) + " = function(){\n" +
+						"\t" + me.comment("...") +
+						"};\n";
+			});
 		}
 
 		return ret;
 	}
 
-	buildCode_StaticMethods(item, info){
-		
-		//get list of methods and filter only static ones
-		var methods = info.staticMethods;
-
-		//code to return
-		var ret = '';
-
-		if(info.hasStaticMethods){
-
-			//code to return:
-			ret = this.comment("Static Methods");
-
-			//loop over methods
-			for(var i=0; i<methods.length; i++){
-
-				//get the method
-				var method = methods[i];
-
-				ret += 	info.name + "." + method.mName + " = function(){\n" + 
-						"\t//...\n" + 
-						"}\n";
-			}//next i
-
-		}//endif has methods
-
-		return ret;
-	}
-
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/VanillaJS.txt
 	buildExtraSamplesCode(){
-
-		return 	"// Conditionals\nif(someVar==true){\n\t// ...\n}else if(otherVar>10){\n\t// ...\n}else{"+
-				"\n\t// ...\n}\n\n// Switch can use numbers or string labels\nswitch(someVar){\n\tcase 1:"+
-				"\n\tcase 2:\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tcase \"five\":\n\t\t"+
-				"// JS can use string labels also\n\t\tbreak;\n\tdefault:\n\t\t// ...\n}\n\n// For loop\nfor("+
-				"var i=0; i<10; i++){\n\t// ...\n}\n\n// For In loop\n// NOTE: Look this one up, it's g"+
-				"ot some gotcha's.\nitems = [1, 2, 3, 4, 5];\nfor(var i in items){\n\t// ...\n}\n\n// Wh"+
-				"ile loops\nwhile(true){\n\t// ...\n}\n\n// Do-while loops\ndo{\n\t// ...\n}while(true);"+
-				"";
+		return extraSamples;
 	}
 
 }

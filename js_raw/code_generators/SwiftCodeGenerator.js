@@ -1,5 +1,6 @@
-import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { PRIVATE, PUBLIC, PROTECTED, VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/Swift.txt?raw';
 
 export class SwiftCodeGenerator extends CodeGenerator {
 
@@ -41,108 +42,79 @@ export class SwiftCodeGenerator extends CodeGenerator {
 
 		//variable to build the code
 		var ret = 	this.buildCode_Warnings(item, info) +
-					this.buildCode_Definition(item, info) + "\n\n" +
+					this.buildCode_Definition(item, info) + "\n" +
 					this.buildCode_Members(item, info) +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Destructor(item, info) + "\n\n" +
-					this.buildCode_Methods(item, info) + 
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Destructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"}";
 
 		return ret;
 	}
-	
+
+	//Swift names for our types
+	typeName(type){
+		return ['Void', 'Int', 'Int16', 'Int64', 'Int8', 'Float', 'Double', 'Character', 'String', 'Bool'][parseInt(type)];
+	}
+
+	//format a value as a Swift literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case FLOAT:
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return this.quote(String(val).charAt(0));
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
+	}
+
+	//Swift has no protected, so it's treated as private
+	accessOf(thing){
+		return (parseInt(thing.access)==PUBLIC) ? 'public' : 'private';
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	((info.isPublic)?'public ':'internal ') +
+		var ret = 	((info.isPublic)?'public ':'private ') +
 					((info.isFinal)?'final ':'') +
 					'class ' + info.name;
 
-		//if it extends anything, add that here:
+		//the ancestor and protocols (Swift's interfaces) all go after the colon, ancestor first
+		var parents = [];
 		if(info.hasAncestor)
-			ret += ': ' + info.ancestor;
+			parents.push(info.ancestor);
+		if(info.hasInterfaces)
+			parents = parents.concat(info.interfaces.map(function(i){ return i.mName; }));
+		if(parents.length>0)
+			ret += ': ' + parents.join(', ');
 
-		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			if(info.hasAncestor)
-				ret += ', ';
-			else
-				ret += ': ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
-
-		//finally add the '{'
-		ret += ' {';
-		return ret;
-
+		return ret + ' {\n';
 	}
 
 	//build out all the member variables
 	buildCode_Members(item, info){
 
-		var typeToStr = ['', 'Int', 'Int16', 'Int64', 'Int8', 'Float', 'Double', 'Character', 'String', 'Boolean'];
-		var accessToStr = ['private', 'public', 'private'];
-
-		//get list of methods
-		var members = info.members;
-		
-		//code to return
+		var me = this;
 		var ret = '';
 
 		if(info.hasMembers){
 
-			//code to return:
 			ret = "\t" + this.comment("Member Variables");
 
-			//loop over methods
-			for(var i=0; i<members.length; i++){
+			info.members.forEach(function(m){
+				var val = me.memberValue(m);
+				ret += 	"\t" + me.accessOf(m) + ' ' +
+						((m.isStatic)?'static ':'') +
+						((m.isConst)?'let ':'var ') +
+						m.mName + ': ' + me.typeName(m.mType) +
+						//a variable with no value has to be an optional
+						((val==null) ? '? = nil' : ' = ' + me.literal(m.mType, val)) + "\n";
+			});
 
-				//get the method
-				var member = members[i];
-
-				ret += 	"\t" + 
-						accessToStr[member.access] + ' ' +
-						((member.isFinal)?'final ':'') +
-						((member.isStatic)?'static ':'') +
-						((member.isConst)?'let ':'var ') +
-						member.mName + 
-						((member.mType!=VOID) ? ": " + typeToStr[parseInt(member.mType)]:"");
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case DOUBLE:
-							ret += " = " + member.val;
-							break;
-						case FLOAT:
-							ret += " = " + member.val + 'f';
-							break;
-						case CHAR:
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}//has default value
-
-				//apply the new line
-				ret += "\n";
-
-			}//next i
-
-			//apply the new line
 			ret += "\n";
-
-		}//endif has methods
+		}
 
 		return ret;
 	}
@@ -150,84 +122,72 @@ export class SwiftCodeGenerator extends CodeGenerator {
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tinit()";
+		var ret = 	"\t" + this.comment("Constructor") +
+					"\t" + ((info.hasAncestor)?'override ':'') + "init() {\n";
 
-		ret +=	"{\n" + 
-				"\n\t\t" + this.comment("...") +
-				(info.hasAncestor ? "\n\t\t" + this.comment("Call Super Constructor") + "\t\tsuper.init()\n":"") + 
-				"\t}";
-		return ret;
+		//in Swift the subclass sets up its own properties first, then calls super.init()
+		if(info.hasAncestor)
+			ret += 	"\t\t" + this.comment("...") + "\n" +
+					"\t\t" + this.comment("Call Super Constructor") +
+					"\t\tsuper.init()\n";
+		else
+			ret += "\t\t" + this.comment("...");
+
+		return ret + "\t}\n";
 	}
 
-	//build a Destructor method for the class:
+	//build a destructor method for the class:
 	buildCode_Destructor(item, info){
 
-		var ret="\t" + this.comment("Optional Destructor") + 
-				"\tdeinit ";
-
-		ret +=	"{" + 
-				"\n\t\t" + this.comment("...") +
-				"\t}";
-		return ret;
+		return 	"\n\t" + this.comment("Optional Destructor") +
+				"\tdeinit {\n" +
+				"\t\t" + this.comment("...") +
+				"\t}\n";
 	}
 
 	//build out all the methods
 	buildCode_Methods(item, info){
 
-		var typeToStr = ['', 'Int', 'Int16', 'Int64', 'Int8', 'Float', 'Double', 'Character', 'String', 'Boolean'];
-		var accessToStr = ['private', 'public', 'private'];
-
-		//get list of methods
 		var methods = info.methods;
-
-		//code to return
 		var ret = '';
 
 		if(info.hasMethods){
 
-			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\t" + this.comment("Methods");
 
-			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
-				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
 
-				ret += 	"\t" + 
-						accessToStr[method.access] + ' ' +
+				ret += 	"\t" + this.accessOf(method) + ' ' +
+						((method.isConst && !method.isStatic)?'final ':'') +
 						((method.isStatic)?'static ':'') +
-						((method.isConst)?'final ':'') +
-						"func " + method.mName + "()" + 
-						((method.mType!=VOID)?" -> " + typeToStr[parseInt(method.mType)] + ' ':"") + 
-						"{\n" + 
-						"\t\t" + this.comment("...") + 
-						"\t}\n\n";
-			}//next i
+						"func " + method.mName + "()" + ((type==VOID)?'':' -> ' + this.typeName(type)) + " {\n";
 
-		}//endif has methods
+				//Swift has no abstract methods, so it crashes if a subclass didn't override it
+				if(method.isAbstract)
+					ret += "\t\tfatalError(\"Subclasses must override " + method.mName + "()\")\n";
+				else{
+					ret += "\t\t" + this.comment("...");
+
+					//non-void methods have to return something
+					if(type!=VOID)
+						ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + "\n";
+				}
+
+				ret += "\t}\n\n";
+			}
+
+			ret = ret.replace(/\n\n$/, '\n');
+		}
 
 		return ret;
 	}
 
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/Swift.txt
 	buildExtraSamplesCode(){
-
-		return 	"// Conditionals\nif someVar==true {\n\t// ...\nelse if otherVar>10 {\n\t// ...\n} else "+
-				"{\n\t// ...\n}\n\n// Switchs are powerful in Swift. See tinyurl.com/pwesoa4 for more "+
-				"info.\nswitch approximateCount {\ncase 0:\n    naturalCount = \"no\"\n\n    // Note: th"+
-				"ere are no implicit fallthroughs.\n    // \"break\" can be used, but is not require"+
-				"d\n    break\ncase 1..<5:\n    naturalCount = \"a few\"\ncase 5..<12:\n    naturalCount"+
-				" = \"several\"\ncase 12..<100:\n    naturalCount = \"dozens of\"\ncase 100..<1000:\n    "+
-				"naturalCount = \"hundreds of\"\ndefault:\n    naturalCount = \"many\"\n}\n\n// For loop\nf"+
-				"or i in 0..9 {\n\t// ...\n}\n\n// For loop without increment variable for simplly loo"+
-				"ping N times:\nfor _ in 1...N {\n\t// ...\n}\n\n// More traditional For loop\nfor var i"+
-				"=0; i<10; i++ {\n\t// ...\n}\n\n// For In loop\nlet names = [\"Anna\", \"Alex\", \"Brian\", "+
-				"\"Jack\"]\nfor name in names {\n    print(\"Hello, \(name)!\")\n}\n\n// While loops\nwhile"+
-				" true {\n\t// ...\n}\n\n// repeat-while loops, like Do-while loops\nrepeat {\n\t// ...\n}"+
-				" while true"+
-				"";
+		return extraSamples;
 	}
 
 }

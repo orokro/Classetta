@@ -1,51 +1,49 @@
 // Conditionals
-if someVar==true {
+if someVar == true {
 	// ...
-else if otherVar>10 {
+} else if otherVar > 10 {
 	// ...
 } else {
 	// ...
 }
 
-// Switchs are powerful in Swift. See tinyurl.com/pwesoa4 for more info.
+// Switches are powerful in Swift. They can match ranges, tuples and more.
 switch approximateCount {
 case 0:
-    naturalCount = "no"
-
-    // Note: there are no implicit fallthroughs.
-    // "break" can be used, but is not required
-    break
+	naturalCount = "no"
+	// Note: there are no implicit fallthroughs.
+	// "break" can be used, but is not required
 case 1..<5:
-    naturalCount = "a few"
+	naturalCount = "a few"
 case 5..<12:
-    naturalCount = "several"
+	naturalCount = "several"
 case 12..<100:
-    naturalCount = "dozens of"
+	naturalCount = "dozens of"
 case 100..<1000:
-    naturalCount = "hundreds of"
+	naturalCount = "hundreds of"
 default:
-    naturalCount = "many"
+	naturalCount = "many"
 }
 
-// For loop
-for i in 0..9 {
+// For loop (i goes from 0 to 9)
+for i in 0..<10 {
 	// ...
 }
 
-// For loop without increment variable for simplly looping N times:
-for _ in 1...N {
+// For loop without a loop variable, for simply looping N times:
+for _ in 1...n {
 	// ...
 }
 
-// More traditional For loop
-for var i=0; i<10; i++ {
+// Counting in steps
+for i in stride(from: 0, to: 10, by: 2) {
 	// ...
 }
 
 // For In loop
 let names = ["Anna", "Alex", "Brian", "Jack"]
 for name in names {
-    print("Hello, \(name)!")
+	print("Hello, \(name)!")
 }
 
 // While loops

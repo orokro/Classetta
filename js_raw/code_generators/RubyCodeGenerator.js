@@ -1,5 +1,6 @@
 import { PRIVATE, PUBLIC, PROTECTED, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/Ruby.txt?raw';
 
 export class RubyCodeGenerator extends CodeGenerator {
 
@@ -21,12 +22,10 @@ export class RubyCodeGenerator extends CodeGenerator {
 							abstract: false,
 							final: false,
 							private: false,
-							protected: false,
 							types: false,
 							methods: {
 										abstract: false,
-										final: false,
-										protected: false
+										final: false
 									 },
 							members: {
 										protected: false
@@ -49,351 +48,171 @@ export class RubyCodeGenerator extends CodeGenerator {
 		//variable to build the code
 		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info) +
-					this.buildCode_Constants(item, info) + 
-					this.buildCode_PublicMembers(item, info) + 
-					this.buildCode_StaticMembers(item, info) + "\n" + 
+					this.buildCode_Constants(item, info) +
+					this.buildCode_StaticMembers(item, info) +
+					this.buildCode_PublicMembers(item, info) +
 					this.buildCode_Constructor(item, info) +
-					this.buildCode_Members(item, info) + "\n" +
-					"\t\t" + this.comment("...") + 
-					"\tend\n\n" + 
-					this.buildCode_PublicMethods(item, info) +
-					this.buildCode_PrivateMethods(item, info) + 
+					this.buildCode_Methods(info, PUBLIC) +
+					this.buildCode_Methods(info, PROTECTED) +
+					this.buildCode_Methods(info, PRIVATE) +
 					"end";
 
 		return ret;
 	}
-	
+
+	//format a value as a Ruby literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case FLOAT:
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return this.quote(String(val).charAt(0));
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
+	}
+
+	//the value a member starts with, as Ruby code
+	valueOf(member){
+		var val = this.memberValue(member);
+		return (val==null) ? 'nil' : this.literal(member.mType, val);
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	'class ' + info.name; 
+		//build the left part that usually looks like "class Foo < Bar"
+		var ret = 	'class ' + info.name;
 
 		//if it extends anything, add that here:
 		if(info.hasAncestor)
 			ret += ' < ' + info.ancestor;
 
-		//add newline
 		ret += "\n";
 
+		//Ruby has no interfaces; the closest thing is mixing in a module
+		if(info.hasInterfaces){
+			ret += "\n\t" + this.comment("Ruby has no interfaces, the closest thing is to mix in a module");
+			for(var i=0; i<info.interfaces.length; i++)
+				ret += "\tinclude " + info.interfaces[i].mName + "\n";
+		}
+
 		return ret;
-
-		// just a note: Ruby doesn't natively support private classes, final classes, abstract classes, or interfaces.
-
 	}
 
-	//build out all the constant variables for this class... ugh
+	//constants: Ruby constants are just names that start with a capital letter
 	buildCode_Constants(item, info){
 
-		//filter out non-constants:
-		var constants = info.constMembers;
+		var me = this;
+		var members = info.members.filter(function(m){ return m.isConst==true; });
+		if(members.length==0)
+			return '';
 
-		var ret='';
-
-		if(info.hasConstMembers){
-
-			ret = "\n\t" + this.comment("Class Constants");
-
-			//loop over methods
-			for(var i=0; i<constants.length; i++){
-
-				//get the constant
-				var constant = constants[i];
-
-				//get the name of the constant and make sure it's first letter is uppercase:
-				ret += "\t" + this.firstToUpper(constant.mName);
-
-				if(constant.val != null){
-					switch(parseInt(constant.mType)){
-						case INT:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-						case DOUBLE:
-							ret += " = " + constant.val;
-							break;
-						case CHAR:
-							ret += " = '" + constant.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + constant.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + constant.val.toString();
-							break
-					}//swatch
-			
-				}else{
-					ret += " = Nil";
-				}//endif has default value
-				
-				//apply the new line
-				ret += "\n";
-
-			}//next i
-
-		}//end if has constants
-
+		var ret = "\n\t" + this.comment("Constants");
+		members.forEach(function(m){
+			ret += "\t" + m.mName.toUpperCase() + " = " + me.valueOf(m) + "\n";
+		});
 		return ret;
 	}
 
-	//build out all the constant variables for this class... ugh
-	buildCode_PublicMembers(item, info){
-
-		//filter out constant/static members:
-		var members = item.getMembers().filter(function(n){ return (n.isConst!=true && n.isStatic!=true); });
-
-		//filter just the public methods:
-		members = members.filter(function(n){ return (n.access==PUBLIC) });
-
-		var ret='';
-
-		if(members.length>0){
-
-			ret = 	"\n\t" + this.comment("Public members") + 
-					"\t" + this.comment("NOTE: in addition to a 'attr_accessor', Ruby also implements:") + 
-					"\t" + this.comment("attr_reader (for public read access only)") +
-					"\t" + this.comment("attr_writer (for public write access only)");
-
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the constant
-				var member = members[i];
-
-				ret += "\tattr_accessor :" + member.mName + "\n";
-
-			}//next i
-
-		}//end if has members
-
-		return ret;
-	}
-
-
-	//in Ruby public member variables and static member variables have slightly different syntax than regular memember varaibles.
+	//static members are class variables in Ruby, which start with @@
 	buildCode_StaticMembers(item, info){
 
-		//get list of members
-		var members = info.members;
-		
-		//code to return
-		var ret = '';
+		var me = this;
+		var members = info.members.filter(function(m){ return m.isStatic==true && m.isConst!=true; });
+		if(members.length==0)
+			return '';
 
-		//filter out just static members
-		members = members.filter(function(n){ return (n.isStatic==true); });
-		
-		if(members.length>0){
-
-			//code to return:
-			ret = "\n\t" + this.comment("Class Variables (static)");
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the method
-				var member = members[i];
-
-				if(member.isStatic){
-
-					ret += "\t@@" + member.mName;
-
-					if(member.val != null){
-						switch(parseInt(member.mType)){
-							case INT:
-							case SHORT:
-							case LONG:
-							case BYTE:
-							case FLOAT:
-							case DOUBLE:
-								ret += " = " + member.val;
-								break;
-							case CHAR:
-								ret += " = '" + member.val + "'";
-								break;
-							case STRING:
-								ret += " = \"" + member.val + "\"";
-								break;
-							case BOOLEAN:
-								ret += " = " + member.val.toString();
-								break
-						}//swatch
-				
-					}else{
-						ret += " = Nil";
-					}//endif has default value
-				
-				//apply the new line
-				ret += "\n";
-
-				}//endif static
-
-			}//next i
-
-		}//endif has methods
-
+		var ret = "\n\t" + this.comment("Class Variables (static)");
+		members.forEach(function(m){
+			ret += "\t@@" + m.mName + " = " + me.valueOf(m) + "\n";
+		});
 		return ret;
 	}
 
-	//build a constructor method for the class:
+	//public instance members get accessor methods, since instance variables are always private in Ruby
+	buildCode_PublicMembers(item, info){
+
+		var members = info.members.filter(function(m){ return m.access==PUBLIC && m.isStatic!=true && m.isConst!=true; });
+		if(members.length==0)
+			return '';
+
+		var ret = 	"\n\t" + this.comment("Public members") +
+					"\t" + this.comment("NOTE: instance variables are always private in Ruby, so public ones get accessor methods.") +
+					"\t" + this.comment("attr_reader makes them read-only, and attr_writer write-only.");
+		ret += "\tattr_accessor " + members.map(function(m){ return ':' + m.mName; }).join(', ') + "\n";
+		return ret;
+	}
+
+	//build the constructor, which sets up all the instance variables
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tdef initialize()\n"
+		var me = this;
+		var ret = 	"\n\t" + this.comment("Constructor") +
+					"\tdef initialize\n";
 
 		//if the class has an ancestor lets call super in the constructor!
 		if(info.hasAncestor)
-			ret += 	"\n\t\t" + this.comment("Call Super Constructor") + 
-					"\t\tsuper()\n";
+			ret += 	"\t\t" + this.comment("Call Super Constructor") +
+					"\t\tsuper\n\n";
 
-		return ret;
-	}
-
-	//build out all the member variables inside the initialize function in ruby
-	buildCode_Members(item, info){
-
-		//get list of members
-		var members = info.members;
-		
-		//filter out static and constant methods
-		members = members.filter(function(n){ return ( n.isStatic!=true && n.isConst!=true ); });
-
-		//code to return
-		var ret = '';
-
+		var members = info.members.filter(function(m){ return m.isStatic!=true && m.isConst!=true; });
 		if(members.length>0){
-
-			//code to return:
-			ret = "\n\t\t" + this.comment("Instance Variables");
-
-			//loop over methods
-			for(var i=0; i<members.length; i++){
-
-				//get the method
-				var member = members[i];
-
-				ret += "\t\t@" + member.mName;
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-						case DOUBLE:
-							ret += " = " + member.val;
-							break;
-						case CHAR:
-							ret += " = '" + member.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}else{
-					ret += " = Nil";
-				}//endif has default value
-				
-				//apply the new line
-				ret += "\n";
-
-			}//next i
-
-		}//endif has methods
-
-		return ret;
-	}
-
-	//build out all public methods
-	buildCode_PublicMethods(item, info){
-
-		//filter out just the public methods
-		var methods = item.getMethods().filter(function(n){ return (n.access==PUBLIC); });
-
-		var ret='';
-
-		if(methods.length>0){
-
-			ret += 	"\t" + this.comment("Public Methods") + 
-					"\tpublic\n\n";
-
-			//build the methods
-			ret += this.buildCode_Methods(methods);
-
+			ret += "\t\t" + this.comment("Instance Variables");
+			members.forEach(function(m){
+				ret += "\t\t@" + m.mName + " = " + me.valueOf(m) + "\n";
+			});
+			ret += "\n";
 		}
 
+		ret += 	"\t\t" + this.comment("...") +
+				"\tend\n";
 		return ret;
 	}
 
-	//build out all private methods
-	buildCode_PrivateMethods(item, info){
+	//build the methods with the given access level, under a public/protected/private heading
+	buildCode_Methods(info, access){
 
-		//filter out just the public methods
-		var methods = item.getMethods().filter(function(n){ return (n.access==PRIVATE || n.access==PROTECTED); });
+		var methods = info.methods.filter(function(m){ return parseInt(m.access)==access; });
+		if(methods.length==0)
+			return '';
 
-		var ret='';
-
-		if(methods.length>0){
-
-			ret += 	"\t" + this.comment("Private Methods") + 
-					"\tprivate\n\n";
-
-			//build the methods
-			ret += this.buildCode_Methods(methods);
-
-		}
-
-		return ret;
-	}
-
-	//helper function for buildCode_PublicMethods and buildCode_PrivateMethods build out all the methods
-	buildCode_Methods(methods){
-
-		//code to return
 		var ret = '';
+		var privateStatics = [];
 
-		if(methods.length>0){
+		if(access==PUBLIC)
+			ret += "\n\t" + this.comment("Public Methods");
+		else
+			ret += "\n\t" + ((access==PRIVATE)?'private':'protected') + "\n";
 
-			//loop over methods
-			for(var i=0; i<methods.length; i++){
+		for(var i=0; i<methods.length; i++){
 
-				//get the method
-				var method = methods[i];
+			var method = methods[i];
 
-				ret += 	"\tdef " + ((method.isStatic)?'self.':'') + method.mName + "()\n" + 
-						"\t\t" + this.comment("...") +
-						"\tend\n\n";
+			ret += "\n\tdef " + ((method.isStatic)?'self.':'') + method.mName + "\n";
 
-			}//next i
+			//abstract methods are left for the subclasses to fill in
+			if(method.isAbstract)
+				ret += "\t\traise NotImplementedError, \"#{self.class} must implement " + method.mName + "\"\n";
+			else
+				ret += "\t\t" + this.comment("...");
 
-		}//endif has methods
+			ret += "\tend\n";
+
+			//private/protected don't apply to class methods (def self.x), they need private_class_method
+			if(method.isStatic && access!=PUBLIC)
+				privateStatics.push(':' + method.mName);
+		}
+
+		if(privateStatics.length>0)
+			ret += "\n\tprivate_class_method " + privateStatics.join(', ') + "\n";
 
 		return ret;
 	}
-	
-	// build out some useful common code structures
-	buildExtraSamplesCode(){
 
-		return 	"# If conditionals\nif someVar==true\n\t# ...\nelsif otherVar>10\n\t# ...\nelse\n\t# ...\ne"+
-				"nd\n\n# Unless conditionals\nunless someVar>10\n\t# ...\nelse\n\t# ...\nend\n\n# case and w"+
-				"hen are like Switch in other languages\ncase someValue\nwhen 1, 4, 9\n\t# whens can "+
-				"list more than one \"Case\"\nwhen 10..20\n\t# whens can specify a range\nwhen > 20\n\t# "+
-				"whens can specify open ended ranges\nwhen String\n\t# whens can reference type\nwhen"+
-				" \"foo\"\n\t# or strings as values\nwhen \"bar\" then puts(\"hello\") # all on the same w"+
-				"ith with \"then\" keyword\nelse\n\t# instead of default, like most langauges, Ruby us"+
-				"es \"else\"\nend\n\n# For loop\nfor i in 0..9\n\t# ...\nend\n\n# Each loop\nitems = int[1, 2"+
-				", 3, 4, 5]\nitems.each do |itm|\n\t# ...\nend\n\n# While loops\nwhile true\n\t# ...\nend\n\n"+
-				"# While one-liner\nwhile true do puts(\"hello\")\n\n# Like do-loops in other language"+
-				"s:\nbein\n\t# ...\nend while true\n\n# Of course Ruby has an alternate syntax for ever"+
-				"ything. Below are \"until\" loops\nuntil $i > $num  do\n   puts(\"Inside the loop i ="+
-				" #$i\" )\n   $i +=1;\nend\n\nbegin\n   # ...\nend until false"+
-				"";
+	// some useful common code structures, from sample_code/Ruby.txt
+	buildExtraSamplesCode(){
+		return extraSamples;
 	}
 
 }

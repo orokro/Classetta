@@ -1,5 +1,5 @@
 // Conditionals
-if(someVar==true){
+if(someVar===true){
 	// ...
 }else if(otherVar>10){
 	// ...
@@ -29,16 +29,16 @@ for(let i=0; i<10; i++){
 	// ...
 }
 
-// For In loop
-// NOTE: Look this one up, it's got some gotcha's.
-items = [1, 2, 3, 4, 5];
-for(let i in items){
+// For Of loop, the For Each of JavaScript
+const items = [1, 2, 3, 4, 5];
+for(const itm of items){
 	// ...
 }
 
-// For Of Loop
-// NOTE: ES6 new feature - look up for details, but this is closer to for-each
-for(let i of items){
+// For In loop, over the keys of an object
+// NOTE: don't use it on arrays, it's got some gotchas there.
+const person = { name: "Ann", age: 30 };
+for(const key in person){
 	// ...
 }
 

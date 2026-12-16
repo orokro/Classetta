@@ -7,7 +7,7 @@ if(someVar==true){
 	// ...
 }
 
-// Switch only works with numbers / chars
+// Switch only works with numbers / chars / enums
 switch(someVar){
 	case 1:
 	case 2:
@@ -19,10 +19,17 @@ switch(someVar){
 		break;
 	default:
 		// ...
+		break;
 }
 
 // For loop
 for(int i=0; i<10; i++){
+	// ...
+}
+
+// Range-based For loop (C++11 and up), like For Each in other languages
+std::vector<int> items = {1, 2, 3, 4, 5};
+for(int itm : items){
 	// ...
 }
 

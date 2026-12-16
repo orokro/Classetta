@@ -7,7 +7,7 @@ if(someVar==true){
 	// ...
 }
 
-// Switch only works with numbers
+// Switch works with numbers, chars, Strings and enums
 switch(someVar){
 	case 1:
 	case 2:
@@ -22,13 +22,20 @@ switch(someVar){
 		break;
 }
 
+// Switch expressions (Java 14+) give back a value, with no fall-through
+String size = switch(someVar){
+	case 1, 2, 3 -> "small";
+	case 4 -> "medium";
+	default -> "large";
+};
+
 // For loop
 for(int i=0; i<10; i++){
 	// ...
 }
 
 // For Each loop
-int items[] = {1, 2, 3, 4, 5};
+int[] items = {1, 2, 3, 4, 5};
 for(int itm : items){
 	// ...
 }

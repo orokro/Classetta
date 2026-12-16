@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/Java.txt?raw';
 
 export class JavaCodeGenerator extends CodeGenerator {
 
@@ -38,9 +39,9 @@ export class JavaCodeGenerator extends CodeGenerator {
 		//variable to build the code
 		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info) + "\n\n" +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Methods(item, info) + 
 					this.buildCode_Members(item, info) +
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"}";
 
 		return ret;
@@ -50,9 +51,10 @@ export class JavaCodeGenerator extends CodeGenerator {
 	buildCode_Definition(item, info){
 
 		//build the left part that usually looks like "public final class foo"
-		var ret = 	((info.isPublic)?'public ':'private ') +
-					((info.isFinal)?'final ':'') +
+		//(a top level class can't be private in Java, it's just left package-private instead)
+		var ret = 	((info.isPublic)?'public ':'') +
 					((info.isAbstract)?'abstract ':'')+
+					((info.isFinal)?'final ':'') +
 					'class ' + info.name;
 
 		//if it extends anything, add that here:
@@ -60,13 +62,8 @@ export class JavaCodeGenerator extends CodeGenerator {
 			ret += ' extends ' + info.ancestor;
 
 		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			ret += ' implements ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
+		if(info.hasInterfaces)
+			ret += ' implements ' + info.interfaces.map(function(i){ return i.mName; }).join(', ');
 
 		//finally add the '{'
 		ret += ' {';
@@ -77,17 +74,30 @@ export class JavaCodeGenerator extends CodeGenerator {
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tpublic " + item.getName() + "(){\n";
+		var ret="\t" + this.comment("Constructor") +
+				"\tpublic " + info.name + "(){\n";
 
 		//if the class has an ancestor lets call super in the constructor!
-		if(item.getAncestor()!=null && item.getAncestor!="")
-			ret += 	"\n\t\t" + this.comment("Call Super Constructor") + 
+		if(info.hasAncestor)
+			ret += 	"\n\t\t" + this.comment("Call Super Constructor") +
 					"\t\tsuper();\n";
 
 		ret +=	"\n\t\t" + this.comment("...") +
 				"\t}";
 		return ret;
+	}
+
+	//format a value as a Java literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case LONG:		return val + 'L';
+			case FLOAT:		return this.decimal(val) + 'f';
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return "'" + String(val).charAt(0).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+			case STRING:	return this.quote(val);
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
 	}
 
 	//build out all the methods
@@ -105,27 +115,45 @@ export class JavaCodeGenerator extends CodeGenerator {
 		if(info.hasMethods){
 
 			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\n\t" + this.comment("Methods");
 
 			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
 				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
 
-				ret += 	"\t" + 
+				ret += 	"\t" +
 						accessToStr[method.access] + ' ' +
+						((method.isAbstract)?'abstract ':'') +
 						((method.isStatic)?'static ':'') +
-						((method.isConst)?'final ':'') +
-						typeToStr[parseInt(method.mType)] + ' ' + 
-						method.mName + "(){\n" + 
-						"\t\t" + this.comment("...") + 
-						"\t}\n\n";
+						((method.isConst && !method.isAbstract)?'final ':'') +
+						typeToStr[type] + ' ' +
+						method.mName + "()";
+
+				//abstract methods have no body
+				if(method.isAbstract){
+					ret += ";\n\n";
+					continue;
+				}
+
+				ret += 	"{\n" +
+						"\t\t" + this.comment("...");
+
+				//non-void methods have to return something
+				if(type!=VOID)
+					ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + ";\n";
+
+				ret += "\t}\n\n";
 			}//next i
+
+			//no blank line after the last method
+			ret = ret.replace(/\n\n$/, '');
 
 		}//endif has methods
 
-		return ret;
+		return ret + "\n";
 	}
 
 	//build out all the member variables
@@ -134,9 +162,9 @@ export class JavaCodeGenerator extends CodeGenerator {
 		var typeToStr = ['void', 'int', 'short', 'long', 'byte', 'float', 'double', 'char', 'String', 'boolean'];
 		var accessToStr = ['private', 'public', 'protected'];
 
-		//get list of methods
+		//get list of members
 		var members = info.members;
-		
+
 		//code to return
 		var ret = '';
 
@@ -145,70 +173,34 @@ export class JavaCodeGenerator extends CodeGenerator {
 			//code to return:
 			ret = "\t" + this.comment("Member Variables");
 
-			//loop over methods
+			//loop over members
 			for(var i=0; i<members.length; i++){
 
-				//get the method
+				//get the member
 				var member = members[i];
+				var val = this.memberValue(member);
 
-				ret += 	"\t" + 
+				ret += 	"\t" +
 						accessToStr[member.access] + ' ' +
 						((member.isStatic)?'static ':'') +
 						((member.isConst)?'final ':'') +
-						typeToStr[parseInt(member.mType)] + ' ' + 
-						member.mName;
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case DOUBLE:
-							ret += " = " + member.val;
-							break;
-						case SHORT:
-							ret += " = (short)" + member.val;
-							break;
-						case LONG:
-							ret += " = (long)" + member.val;
-							break;
-						case BYTE:
-							ret += " = (byte)" + member.val;
-							break;
-						case FLOAT:
-							ret += " = " + member.val + 'f';
-							break;
-						
-						case CHAR:
-							ret += " = '" + member.val + "'";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + member.val.toString();
-							break
-					}//swatch
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += ";\n";
+						typeToStr[parseInt(member.mType)] + ' ' +
+						member.mName +
+						((val!=null) ? ' = ' + this.literal(member.mType, val) : '') +
+						";\n";
 
 			}//next i
 
-		}//endif has methods
+			ret += "\n";
+
+		}//endif has members
 
 		return ret;
 	}
 
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/Java.txt
 	buildExtraSamplesCode(){
-
-		return 	"// Conditionals\nif(someVar==true){\n\t// ...\n}else if(otherVar>10){\n\t// ...\n}else{"+
-				"\n\t// ...\n}\n\n// Switch only works with numbers\nswitch(someVar){\n\tcase 1:\n\tcase 2:"+
-				"\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tdefault:\n\t\t// ...\n\t\tbrea"+
-				"k;\n}\n\n// For loop\nfor(int i=0; i<10; i++){\n\t// ...\n}\n\n// For Each loop\nint items"+
-				"[] = {1, 2, 3, 4, 5};\nfor(int itm : items){\n\t// ...\n}\n\n// While loops\nwhile(tru"+
-				"e){\n\t// ...\n}\n\n// Do-while loops\ndo{\n\t// ...\n}while(true);"+
-				"";
+		return extraSamples;
 	}
 
 }

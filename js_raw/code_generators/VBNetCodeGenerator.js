@@ -1,5 +1,6 @@
 import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/VBNet.txt?raw';
 
 export class VBNetCodeGenerator extends CodeGenerator {
 
@@ -19,6 +20,8 @@ export class VBNetCodeGenerator extends CodeGenerator {
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
 							methods: {
+										//methods already can't be overridden unless marked Overridable; there's no keyword for final
+										final: false
 									 },
 							members: {
 									 }
@@ -39,18 +42,19 @@ export class VBNetCodeGenerator extends CodeGenerator {
 		var ret = 	this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info) + "\n\n" +
 					this.buildCode_Members(item, info) +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Methods(item, info) + 
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"End Class";
 
 		return ret;
 	}
-	
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	((info.isPublic)?'Public ':'Private ') +
+		//build the left part that usually looks like "Public NotInheritable Class Foo"
+		//(a top level class can't be Private in VB.NET, Friend is the closest thing)
+		var ret = 	((info.isPublic)?'Public ':'Friend ') +
 					((info.isFinal)?'NotInheritable ':'') +
 					((info.isAbstract)?'MustInherit ':'')+
 					'Class ' + info.name;
@@ -60,26 +64,36 @@ export class VBNetCodeGenerator extends CodeGenerator {
 			ret += '\n\tInherits ' + info.ancestor;
 
 		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += "\n\tImplements " + info.interfaces[i].mName;
-		}
+		if(info.hasInterfaces)
+			ret += "\n\tImplements " + info.interfaces.map(function(i){ return i.mName; }).join(', ');
 
 		return ret;
 
 	}
 
+	//format a value as a VB.NET literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case SHORT:		return val + 'S';
+			case LONG:		return val + 'L';
+			case FLOAT:		return this.decimal(val) + 'F';
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return '"' + String(val).charAt(0).replace(/"/g, '""') + '"c';
+			case STRING:	return '"' + String(val).replace(/"/g, '""') + '"';
+			case BOOLEAN:	return (val==true || val=="true") ? 'True' : 'False';
+			default:		return String(val);
+		}
+	}
+
 	//build out all the member variables
 	buildCode_Members(item, info){
 
-		//var typeToStr = ['void', 'int', 'short', 'long', 'byte', 'float', 'double', 'char', 'String', 'boolean'];
-		var typeToStr = ['Void', 'Integer', 'Integer', 'Long', 'Byte', 'Single', 'Double', 'String', 'String', 'Boolean'];
+		var typeToStr = ['', 'Integer', 'Short', 'Long', 'Byte', 'Single', 'Double', 'Char', 'String', 'Boolean'];
 		var accessToStr = ['Private', 'Public', 'Protected'];
-		var typeDefaults =  ["Null", 0, 0, 0, 0, '0.0', '0.0', '', '', 'False'];
 
-		//get list of methods
+		//get list of members
 		var members = info.members;
-		
+
 		//code to return
 		var ret = '';
 
@@ -88,48 +102,26 @@ export class VBNetCodeGenerator extends CodeGenerator {
 			//code to return:
 			ret = "\t" + this.comment("Member Variables");
 
-			//loop over methods
+			//loop over members
 			for(var i=0; i<members.length; i++){
 
-				//get the method
+				//get the member
 				var member = members[i];
+				var val = this.memberValue(member);
 
-				ret += 	"\t" + 
+				//NOTE: a Const is always Shared in VB.NET, so the two keywords never go together
+				ret += 	"\t" +
 						accessToStr[member.access] + ' ' +
-						((member.isStatic && !member.isConst)?'Shared ':'') +
-						((member.isConst)?'Const ':'') +
-						member.mName + 
-						" As " + typeToStr[parseInt(member.mType)];
-						
-
-				if(member.val != null){
-					switch(parseInt(member.mType)){
-						case INT:
-						case DOUBLE:
-						case SHORT:
-						case LONG:
-						case BYTE:
-						case FLOAT:
-							ret += " = " + member.val;
-							break;
-						case CHAR:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case STRING:
-							ret += " = \"" + member.val + "\"";
-							break;
-						case BOOLEAN:
-							ret += " = " + this.firstToUpper(member.val);
-							break
-					}//swatch
-				}//has default value
-
-				//apply the semicolon and new line
-				ret += "\n";
+						((member.isConst)?'Const ':((member.isStatic)?'Shared ':'')) +
+						member.mName + ' As ' + typeToStr[parseInt(member.mType)] +
+						((val!=null) ? ' = ' + this.literal(member.mType, val) : '') +
+						"\n";
 
 			}//next i
+
 			ret += "\n";
-		}//endif has methods
+
+		}//endif has members
 
 		return ret;
 	}
@@ -137,23 +129,23 @@ export class VBNetCodeGenerator extends CodeGenerator {
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tPublic Sub New()\n";
+		var ret = 	"\t" + this.comment("Constructor") +
+					"\tPublic Sub New()\n";
 
 		//if the class has an ancestor lets call super in the constructor!
 		if(info.hasAncestor)
-			ret += 	"\n\t\t" + this.comment("Call Super Constructor") + 
-					"\t\tMyBase.new()\n";
+			ret += 	"\n\t\t" + this.comment("Call Super Constructor") +
+					"\t\tMyBase.New()\n";
 
 		ret +=	"\n\t\t" + this.comment("...") +
-				"\tEnd Sub";
+				"\tEnd Sub\n";
 		return ret;
 	}
 
 	//build out all the methods
 	buildCode_Methods(item, info){
 
-		var typeToStr = ['Void', 'Integer', 'Integer', 'Long', 'Byte', 'Single', 'Double', 'String', 'String', 'Boolean'];
+		var typeToStr = ['', 'Integer', 'Short', 'Long', 'Byte', 'Single', 'Double', 'Char', 'String', 'Boolean'];
 		var accessToStr = ['Private', 'Public', 'Protected'];
 
 		//get list of methods
@@ -165,50 +157,52 @@ export class VBNetCodeGenerator extends CodeGenerator {
 		if(info.hasMethods){
 
 			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\t" + this.comment("Methods");
 
 			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
 				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
+				var isSub = (type==VOID);
 
-				var VBMethodType = ((method.mType==VOID)?"Sub":"Function");
-
-				ret += 	"\t" + 
+				//NOTE: VB.NET methods can't be overridden unless they're Overridable, so "final" needs no keyword
+				ret += 	"\t" +
 						accessToStr[method.access] + ' ' +
+						((method.isAbstract)?'MustOverride ':'') +
 						((method.isStatic)?'Shared ':'') +
-						((method.isConst)?'NotOverridable ':'') +
-						VBMethodType + " " + 
-						method.mName + "()" + 
-						((method.mType==VOID)?"":" As " + typeToStr[parseInt(method.mType)]) + "\n" + 
-						"\t\t" + this.comment("...") + 
-						"\tEnd " + VBMethodType + "\n\n";
+						((isSub)?'Sub ':'Function ') +
+						method.mName + "()" +
+						((isSub)?'':' As ' + typeToStr[type]) + "\n";
+
+				//abstract methods have no body
+				if(method.isAbstract){
+					ret += "\n";
+					continue;
+				}
+
+				ret += 	"\t\t" + this.comment("...");
+
+				//functions return something
+				if(!isSub)
+					ret += "\t\tReturn " + this.literal(type, this.zeroValue(type)) + "\n";
+
+				ret +=	"\t" + ((isSub)?'End Sub':'End Function') + "\n\n";
+
 			}//next i
+
+			//no blank line after the last method
+			ret = ret.replace(/\n\n$/, '\n');
 
 		}//endif has methods
 
 		return ret;
 	}
 
-	// build out some useful common code structures
+	// some useful common code structures, from sample_code/VBNet.txt
 	buildExtraSamplesCode(){
-
-		return 	"'Conditionals\nIf someVar==true Then\n\t'...\nElseIf otherVar>10 Then\n\t'...\nElse\n\t'."+
-				"..\nEnd If\n\n'\"Select Case\" is like Switch in other languages\n'and will work with "+
-				"strings and numbers\nDim number As Integer = 8\nSelect Case number\n    Case 1 To 5"+
-				"\n        Debug.WriteLine(\"Between 1 and 5, inclusive\")\n        'The following is"+
-				" the only Case clause that evaluates to True. \n    Case 6, 7, 8\n        Debug.Wr"+
-				"iteLine(\"Between 6 and 8, inclusive\")\n    Case 9 To 10\n        Debug.WriteLine(\""+
-				"Equal to 9 or 10\")\n    Case Else\n        Debug.WriteLine(\"Not between 1 and 10, "+
-				"inclusive\")\nEnd Select\n\n'For loop with Integers (Step is optional)\nFor i As Inte"+
-				"ger = 1 to 10 Step 1\n\t'...\nNext\n\n'For loop with floating point values\nFor number"+
-				" As Double = 2 To 0 Step -0.25\n    '...\n    If SomeCondition Then\n    \tExit For\n"+
-				"    Else\n    \tContinue For\n    End if\nNext\n\n'For Each loop\nDim items() As Intege"+
-				"r = {1, 2, 3, 4, 5};\nFor Each itm As Integer In items\n\t'...\nNext\n\n'While loops\nW"+
-				"hile index <= 10\n    '...\nEnd While\n\n'Do-while loops\nDo\n    '...\nLoop Until inde"+
-				"x > 10"+
-				"";
+		return extraSamples;
 	}
 
 }

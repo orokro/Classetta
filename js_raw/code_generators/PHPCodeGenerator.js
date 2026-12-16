@@ -1,5 +1,6 @@
-import { INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
+import { VOID, INT, SHORT, LONG, BYTE, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN } from '../ClassItem.js';
 import { CodeGenerator } from '../CodeGenerator.js';
+import extraSamples from '../../sample_code/PHP.txt?raw';
 
 export class PHPCodeGenerator extends CodeGenerator {
 
@@ -19,7 +20,6 @@ export class PHPCodeGenerator extends CodeGenerator {
 		//Note: support is assumed by default, so this only has to disable features
 		this.features = {
 							private: false,
-							types: false,
 							methods: {
 									 },
 							members: {
@@ -38,37 +38,50 @@ export class PHPCodeGenerator extends CodeGenerator {
 	buildCode(item, info){
 
 		//variable to build the code
-		var ret = 	this.buildCode_Warnings(item, info) +
+		var ret = 	"<?php\n\n" +
+					this.buildCode_Warnings(item, info) +
 					this.buildCode_Definition(item, info)  + "\n" +
-					this.buildCode_Members(item, info) + "\n" +
-					this.buildCode_Constructor(item, info) + "\n\n" +
-					this.buildCode_Methods(item, info) + 
+					this.buildCode_Constants(item, info) +
+					this.buildCode_Members(item, info) +
+					this.buildCode_Constructor(item, info) +
+					this.buildCode_Methods(item, info) +
 					"}";
 
 		return ret;
 	}
-	
+
+	//PHP names for our types
+	typeName(type){
+		return ['void', 'int', 'int', 'int', 'int', 'float', 'float', 'string', 'string', 'bool'][parseInt(type)];
+	}
+
+	//format a value as a PHP literal of the given type
+	literal(type, val){
+		switch(parseInt(type)){
+			case FLOAT:
+			case DOUBLE:	return this.decimal(val);
+			case CHAR:		return this.quote(String(val).charAt(0)).replace(/\$/g, '\\$');
+			case STRING:	return this.quote(val).replace(/\$/g, '\\$');
+			case BOOLEAN:	return (val==true || val=="true") ? 'true' : 'false';
+			default:		return String(val);
+		}
+	}
+
 	//build essentially the first line of the class: the defition
 	buildCode_Definition(item, info){
 
-		//build the left part that usually looks like "public final class foo"
-		var ret = 	((info.isFinal)?'final ':'') +
-					((info.isAbstract)?'abstract ':'')+
+		//build the left part that usually looks like "final class Foo"
+		var ret = 	((info.isAbstract)?'abstract ':'') +
+					((info.isFinal)?'final ':'') +
 					'class ' + info.name;
-		//((item.getPublic())?'public ':'private ') +
 
 		//if it extends anything, add that here:
 		if(info.hasAncestor)
 			ret += ' extends ' + info.ancestor;
 
 		//if it implements any interfaces, add those here:
-		if(info.hasInterfaces){
-			ret += ' implements ';
-			for(var i=0; i<info.interfaces.length; i++)
-				ret += info.interfaces[i].mName + ', ';
-			//truncate last two chars (', ')
-			ret = ret.substring(0, ret.length - 2);
-		}
+		if(info.hasInterfaces)
+			ret += ' implements ' + info.interfaces.map(function(i){ return i.mName; }).join(', ');
 
 		//finally add the '{'
 		ret += ' {';
@@ -76,126 +89,55 @@ export class PHPCodeGenerator extends CodeGenerator {
 
 	}
 
+	//constants are class constants in PHP
+	buildCode_Constants(item, info){
+
+		var accessToStr = ['private', 'public', 'protected'];
+		var me = this;
+		var members = info.members.filter(function(m){ return m.isConst==true; });
+		if(members.length==0)
+			return '';
+
+		var ret = "\n\t" + this.comment("Class Constants");
+		members.forEach(function(m){
+			ret += "\t" + accessToStr[m.access] + " const " + m.mName + " = " + me.literal(m.mType, me.memberValue(m)) + ";\n";
+		});
+		return ret;
+	}
+
 	//build out all the member variables
 	buildCode_Members(item, info){
 
 		var accessToStr = ['private', 'public', 'protected'];
+		var me = this;
+		var members = info.members.filter(function(m){ return m.isConst!=true; });
+		if(members.length==0)
+			return '';
 
-		//get list of methods
-		var members = info.members;
-		
-		//code to return
-		var ret = "";
-
-		if(info.hasMembers){
-
-			//handle constants first since the syntax is slightly different
-			var constants = members.filter(function(n){ return (n.isConst==true); });
-			if(constants.length>0){
-
-				ret += "\n\t" + this.comment("Class Constants");
-				for(var i=0; i<constants.length; i++){
-
-					var constant = constants[i];
-					ret += "\tconst " + constant.mName;
-
-					if(constant.val != null){
-						switch(parseInt(constant.mType)){
-							case INT:
-							case DOUBLE:
-							case SHORT:
-							case LONG:
-							case BYTE:
-							case FLOAT:
-								ret += " = " + constant.val;
-								break;
-							case CHAR:
-								ret += " = '" + constant.val + "'";
-								break;
-							case STRING:
-								ret += " = \"" + constant.val + "\"";
-								break;
-							case BOOLEAN:
-								ret += " = " + constant.val.toString().toUpperCase();
-								break
-						}//swatch
-					}else{
-						ret += ' = NULL';
-					}//has default value
-
-					ret += ";\n";
-				}//next i
-
-				//ret += "\n";
-
-			}//end if has constants
-
-			//now that we handled constants, lets filter them out
-			members = members.filter(function(n){ return (n.isConst!=true); });
-
-			if(members.length>0){
-
-				//code to return:
-				ret += "\n\t" + this.comment("Member Variables");
-
-				//loop over methods
-				for(var i=0; i<members.length; i++){
-
-					//get the method
-					var member = members[i];
-
-					ret += 	"\t" + 
-							accessToStr[member.access] + ' ' +
-							((member.isStatic)?'static ':'') +
-							'$' + member.mName;
-
-					if(member.val != null){
-						switch(parseInt(member.mType)){
-							case INT:
-							case DOUBLE:
-							case SHORT:
-							case LONG:
-							case BYTE:
-							case FLOAT:
-								ret += " = " + member.val;
-								break;
-							case CHAR:
-								ret += " = '" + member.val + "'";
-								break;
-							case STRING:
-								ret += " = \"" + member.val + "\"";
-								break;
-							case BOOLEAN:
-								ret += " = " + member.val.toString().toUpperCase();
-								break
-						}//swatch
-					}//has default value
-
-					//apply the semicolon and new line
-					ret += ";\n";
-
-				}//next i
-
-			}//end if has non constants
-
-		}//endif has methods
-
+		var ret = "\n\t" + this.comment("Member Variables");
+		members.forEach(function(m){
+			var val = me.memberValue(m);
+			ret += 	"\t" + accessToStr[m.access] + ' ' +
+					((m.isStatic)?'static ':'') +
+					((val==null)?'?':'') + me.typeName(m.mType) + ' $' + m.mName +
+					" = " + ((val==null)?'null':me.literal(m.mType, val)) + ";\n";
+		});
 		return ret;
 	}
 
 	//build a constructor method for the class:
 	buildCode_Constructor(item, info){
 
-		var ret="\t" + this.comment("Constructor") + 
-				"\tfunction __construct(){\n";
+		var ret = 	"\n\t" + this.comment("Constructor") +
+					"\tpublic function __construct() {\n";
 
 		//if the class has an ancestor lets call super in the constructor!
-		if(item.getAncestor()!=null && item.getAncestor!="")
-			ret += 	"\n\t\t" + this.comment("Call Super Constructor") + 
-					"\t\tparent::__construct();\n";
+		if(info.hasAncestor)
+			ret += 	"\t\t" + this.comment("Call Super Constructor") +
+					"\t\tparent::__construct();\n\n";
 
-		ret +=	"\n\t\t" + this.comment("...") +
-				"\t}";
+		ret +=	"\t\t" + this.comment("...") +
+				"\t}\n";
 		return ret;
 	}
 
@@ -213,41 +155,48 @@ export class PHPCodeGenerator extends CodeGenerator {
 		if(info.hasMethods){
 
 			//code to return:
-			ret = "\t" + this.comment("Methods");
+			ret = "\n\t" + this.comment("Methods");
 
 			//loop over methods
 			for(var i=0; i<methods.length; i++){
 
-				//get the method
 				var method = methods[i];
+				var type = parseInt(method.mType);
 
-				ret += 	"\t" + 
-						((method.isConst)?'final ':'') +
+				ret += 	"\t" +
+						((method.isAbstract)?'abstract ':'') +
+						((method.isConst && !method.isAbstract)?'final ':'') +
 						accessToStr[method.access] + ' ' +
 						((method.isStatic)?'static ':'') +
-						"function " + 
-						method.mName + "(){\n" + 
-						"\t\t" + this.comment("...") + 
-						"\t}\n\n";
+						'function ' + method.mName + '(): ' + this.typeName(type);
+
+				//abstract methods have no body
+				if(method.isAbstract){
+					ret += ";\n\n";
+					continue;
+				}
+
+				ret += 	" {\n" +
+						"\t\t" + this.comment("...");
+
+				//non-void methods have to return something
+				if(type!=VOID)
+					ret += "\t\treturn " + this.literal(type, this.zeroValue(type)) + ";\n";
+
+				ret += "\t}\n\n";
 			}//next i
+
+			//no blank line after the last method
+			ret = ret.replace(/\n\n$/, '\n');
 
 		}//endif has methods
 
 		return ret;
 	}
-	
-	// build out some useful common code structures
-	buildExtraSamplesCode(){
 
-		return 	"// Conditionals\nif($someVar==TRUE){\n\t// ...\n}elseif($otherVar>10){\n\t// ...\n}else"+
-				"{\n\t// ...\n}\n\n// Switch can use numbers or string labels\nswitch($someVar){\n\tcase "+
-				"1:\n\tcase 2:\n\tcase 3:\n\t\t// ...\n\t\tbreak;\n\tcase 4:\n\t\t// ...\n\t\tbreak;\n\tcase \"five\":\n"+
-				"\t\t// PHP can use string labels also\n\t\tbreak;\n\tdefault:\n\t\t// ...\n}\n\n// For loop\nf"+
-				"or($i=0; $i<10; $i++){\n\t// ...\n}\n\n// For Each loop\n$items = array(1, 2, 3, 4, 5)"+
-				";\nforeach($items as $itm){\n\t// ...\n}\n\n// For Each with keys and values\nforeach($"+
-				"items as $key => $value){\n\t// ...\n}\n\n// While loops\nwhile(TRUE){\n\t// ...\n}\n\n// D"+
-				"o-while loops\ndo{\n\t// ...\n}while(TRUE);"+
-				"";
+	// some useful common code structures, from sample_code/PHP.txt
+	buildExtraSamplesCode(){
+		return extraSamples;
 	}
 
 }

@@ -1,5 +1,5 @@
 // Conditionals
-if(someVar==true){
+if(someVar===true){
 	// ...
 }else if(otherVar>10){
 	// ...
@@ -29,10 +29,16 @@ for(var i=0; i<10; i++){
 	// ...
 }
 
-// For In loop
-// NOTE: Look this one up, it's got some gotcha's.
-items = [1, 2, 3, 4, 5];
-for(var i in items){
+// For Each loop over an array
+var items = [1, 2, 3, 4, 5];
+items.forEach(function(itm, index){
+	// ...
+});
+
+// For In loop, over the keys of an object
+// NOTE: don't use it on arrays, it's got some gotchas there.
+var person = { name: "Ann", age: 30 };
+for(var key in person){
 	// ...
 }
 
