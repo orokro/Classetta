@@ -19,6 +19,9 @@ export class ResponsiveHelper{
 			});
 
 			me.onResize(me, null);
+
+			//the tab that's in front changes with the selected tab (this runs after TabManager's click handler)
+			$('#topTabs').on('click', 'li', function(){ me.layerTabs(); });
 		});
 
 	}
@@ -35,6 +38,9 @@ export class ResponsiveHelper{
 		var setMode = function(mode, wrap){
 			container.removeClass('smallMode mediumMode wrapMode').addClass(mode + ((wrap)?' wrapMode':''));
 		};
+
+		//once the size is settled, stack the rows the right way
+		setTimeout(function(){ me.layerTabs(); }, 0);
 
 		//start from one row, with the tab page in its usual spot
 		area.css('top', '');
@@ -61,6 +67,23 @@ export class ResponsiveHelper{
 		setMode(modes[i], true);
 		var extra = tabs.outerHeight() - oneRow;
 		area.css('top', (parseInt(area.css('top')) + extra) + 'px');
+	}
+
+
+	//Stack the tabs so each row is in front of the row above it (rows overlap when they wrap), and the
+	//selected tab is in front of the rest of its own row, but still behind the rows below it
+	layerTabs(){
+
+		var rowTops = [];
+		$('#topTabs li').each(function(){
+
+			//the selected tab is raised a little, so its row is found with some slack
+			var top = this.offsetTop;
+			var row = rowTops.findIndex(function(t){ return Math.abs(t - top) < 15; });
+			if(row<0){ rowTops.push(top); row = rowTops.length-1; }
+
+			$(this).css('z-index', row*10 + ($(this).hasClass('activeTab') ? 5 : 1));
+		});
 	}
 
 }
