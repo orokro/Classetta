@@ -7,11 +7,14 @@
 // Legacy fix for old browsers
 img { border: none; }
 
-// I like to force the scroll bars always one to prevent weird
-// Glitching when the browser tries to add them in automatically
+// This is a full screen app, so the page itself doesn't scroll (the panels inside it do)
 html {
-     overflow: -moz-scrollbars-vertical;
-     overflow: scroll;
+     overflow: hidden;
+}
+// ...unless the window is smaller than the app's minimum size (see body, below),
+// where scrolling is the only way to reach the rest of it
+@media (max-width: 1007px), (max-height: 584px) {
+     html { overflow: auto; }
 }
 
 //General body styles
